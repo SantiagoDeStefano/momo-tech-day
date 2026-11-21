@@ -1,0 +1,122 @@
+import asyncio
+import base64
+import io
+
+import pytest
+import qrcode
+from fastapi.testclient import TestClient
+
+from api import orchestrator
+from api.main import app
+from api.modules.ingest import extract_urls
+from api.modules.vietqr import parse_vietqr
+from api.registry import get_registry
+from api.textnorm import defang
+
+
+def run(text=None, image=None, arm="crosscheck"):
+    inputs = []
+    if text:
+        inputs.append({"type": "text", "value": text})
+    if image:
+        inputs.append({"type": "image", "value": image})
+    return asyncio.run(orchestrator.run(inputs, orchestrator.ARMS[arm], live=False, use_llm=False))
+
+
+def qr_b64(data: str) -> str:
+    buf = io.BytesIO()
+    qrcode.make(data).save(buf, format="PNG")
+    return base64.b64encode(buf.getvalue()).decode()
+
+
+def test_url_extraction_refangs_and_normalises():
+    urls = extract_urls("xem tai hxxps://ghn-vn[.]top/pay?utm_source=x&id=1 hoac VIETCOMBANK.com.vn nhe")
+    assert [u.registrable_domain for u in urls] == ["ghn-vn.top", "vietcombank.com.vn"]
+    assert "utm_source" not in urls[0].normalized and "id=1" in urls[0].normalized
+
+
+def test_homoglyph_domain_detected():
+    u = extract_urls("https://vietcоmbank.com.vn/login")[0]  # Cyrillic 'о'
+    assert u.homoglyph and u.host == "vietcombank.com.vn"
+
+
+def test_registry_ownership_and_gov_suffix():
+    reg = get_registry()
+    assert reg.owner_of("www.ghn.vn", "ghn.vn").id == "ghn"
+    assert reg.official_match("gov_generic", "ubnd.hanoi.gov.vn", "hanoi.gov.vn") is True
+    assert reg.official_match("vietcombank", "vcb-secure.top", "vcb-secure.top") is False
+
+
+def test_sender_resolution_prefers_first_mention():
+    assert get_registry().resolve_org("Tín Nhiệm Mạng: tài khoản định danh điện tử cần cập nhật").id == "tinnhiemmang"
+
+
+def test_lookalike_scam_is_danger_with_grounded_evidence():
+    v = run("[Giao Hàng Nhanh] Đơn hàng bị giữ, thanh toán phí giao lại 15.000đ tại ghn-vn.top/pay trong 24h")
+    assert v.risk_level == "danger"
+    rules = {f.rule for f in v.findings}
+    assert "ORG_DOMAIN_MISMATCH" in rules
+    assert all("ghn-vn.top" not in e.text_vi for e in v.evidence), "flagged domains must be defanged"
+    assert v.defanged_urls == ["hxxp://ghn-vn[.]top/pay"]
+
+
+def test_mismatch_without_brand_token_still_caught():
+    v = run("Vietcombank thông báo: tài khoản sẽ bị khoá. Xác thực ngay tại https://secure-update24.online/login")
+    assert v.risk_level == "danger" and "ORG_DOMAIN_MISMATCH" in {f.rule for f in v.findings}
+    assert run("Vietcombank thông báo: tài khoản sẽ bị khoá. Xác thực ngay tại https://secure-update24.online/login",
+               arm="url_only").risk_level != "danger"
+
+
+def test_otp_warning_is_not_a_request():
+    v = run("Vietcombank: Quý khách tuyệt đối không cung cấp mã OTP cho bất kỳ ai. Chi tiết tại https://vietcombank.com.vn")
+    assert v.risk_level == "likely_safe"
+
+
+def test_otp_in_chat_on_legit_link_flagged():
+    v = run("Nhân viên MoMo đây ạ, bạn xem hướng dẫn tại https://momo.vn rồi đọc giúp mình mã OTP nhé")
+    assert v.risk_level in ("danger", "caution") and "OTP_IN_CHAT" in {f.rule for f in v.findings}
+
+
+def test_link_and_qr_give_same_verdict():
+    text = "Shopee: Bạn trúng thưởng! Nhận quà, nộp phí vận chuyển 99k tại "
+    a = run(text + "https://shopee-qua-tang.xyz/nhan")
+    b = run(text + "(quét mã QR)", image=qr_b64("https://shopee-qua-tang.xyz/nhan"))
+    assert a.risk_level == b.risk_level == "danger"
+
+
+def test_qr_only_asks_follow_up():
+    v = run(image=qr_b64("https://example-unknown-site.com/x"))
+    assert v.risk_level == "insufficient" and v.follow_up_question
+
+
+def test_vietqr_parse():
+    payload = "00020101021238570010A00000072701270006970436011312345678901230208QRIBFTTA5303704540550000" \
+              "5802VN62150811chuyen tien6304ABCD"
+    tr = parse_vietqr(payload)
+    assert tr.bank_bin == "970436" and tr.account == "1234567890123" and tr.amount == "50000"
+
+
+def test_defang():
+    assert defang("https://a.b.c/x.y") == "hxxps://a[.]b[.]c/x.y"
+
+
+def test_api_contract():
+    c = TestClient(app)
+    assert c.get("/v1/health").json()["ok"]
+    r = c.post("/v1/check", json={"inputs": [{"type": "text", "value": "Ê đọc bài này https://vnexpress.net/a.html"}]})
+    assert r.status_code == 200
+    body = r.json()
+    assert set(body) >= {"risk_level", "score", "evidence", "verification_step", "unverified", "follow_up_question"}
+    assert c.post("/v1/check", json={"inputs": []}).status_code == 422
+
+
+@pytest.mark.parametrize("arm", ["url_only", "union_no_cross", "crosscheck"])
+def test_eval_derived_arm_scores_match_orchestrator(arm):
+    """eval/run.py derives arm scores from one full run; check that equals running the arm itself."""
+    from eval.run import ARM_RULES, score
+    from api.settings import load_yaml
+    w = load_yaml("weights.yaml")
+    text = "VPBank: tài khoản bị khoá, đăng nhập vpbank-xacthuc.top ngay trong 2h để mở khoá"
+    full = run(text)
+    direct = run(text, arm=arm)
+    assert abs(score([f.rule for f in full.findings], w, ARM_RULES[arm]) - direct.score) < 1e-9

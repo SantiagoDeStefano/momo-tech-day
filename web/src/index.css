@@ -1,0 +1,25 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #f4f5f7;
+  --panel: #ffffff;
+  --ink: #111827;
+  --ink2: #4b5563;
+  --line: #e5e7eb;
+  --brand: #0f766e; /* neutral teal: deliberately NOT MoMo's brand colour */
+  --me: #0f766e;
+  --me-ink: #ffffff;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1115; --panel: #181b21; --ink: #f3f4f6; --ink2: #a1a7b3; --line: #2a2f38;
+    --brand: #2dd4bf; --me: #115e59; --me-ink: #f0fdfa; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1115; --panel: #181b21; --ink: #f3f4f6; --ink2: #a1a7b3; --line: #2a2f38;
+  --brand: #2dd4bf; --me: #115e59; --me-ink: #f0fdfa; color-scheme: dark;
+}
+html, body, #root { height: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
