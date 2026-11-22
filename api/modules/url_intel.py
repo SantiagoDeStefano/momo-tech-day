@@ -56,7 +56,8 @@ class GoogleSafeBrowsing:
             },
         }
         async with httpx.AsyncClient(timeout=4.0) as c:
-            r = await c.post(self.URL, params={"key": self.key}, json=body)
+            # key goes in a header, not the query string, so it never shows up in request logs
+            r = await c.post(self.URL, headers={"X-Goog-Api-Key": self.key}, json=body)
             r.raise_for_status()
         verdict = "phishing" if r.json().get("matches") else "clean"
         cache.put(ck, verdict, ttl_s=6 * 3600)

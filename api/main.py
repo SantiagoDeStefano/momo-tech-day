@@ -20,6 +20,8 @@ from .schemas import CheckRequest, Verdict
 from .settings import settings
 
 logging.basicConfig(level=logging.INFO)
+# httpx logs every request URL at INFO, which would put checked domains (and any key in a URL) in the logs
+logging.getLogger("httpx").setLevel(logging.WARNING)
 app = FastAPI(title="Pay Crosscheck", version="0.1.0",
               description="In-chat scam checker demo: claim-vs-destination cross-check. Not affiliated with MoMo.")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET", "POST"], allow_headers=["*"])
