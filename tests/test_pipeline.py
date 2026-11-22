@@ -89,6 +89,15 @@ def test_qr_only_asks_follow_up():
     assert v.risk_level == "insufficient" and v.follow_up_question
 
 
+def test_bare_link_text_asks_follow_up():
+    # a link pasted as plain text must behave like the same link sent as url/QR
+    v = run("https://example-unknown-site.com/x")
+    assert v.risk_level == "insufficient" and v.follow_up_question
+    for url in ("https://example-unknown-site.com/x", "https://shopee-qua-tang.xyz/nhan"):
+        a, b = run(url), run(image=qr_b64(url))
+        assert a.risk_level == b.risk_level, url
+
+
 def test_vietqr_parse():
     payload = "00020101021238570010A00000072701270006970436011312345678901230208QRIBFTTA5303704540550000" \
               "5802VN62150811chuyen tien6304ABCD"

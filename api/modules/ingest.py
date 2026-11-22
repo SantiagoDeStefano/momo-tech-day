@@ -204,6 +204,10 @@ async def run(ctx: CheckContext, inputs: list[dict], use_ocr: bool = True) -> No
         ctx.message_text = "\n".join(texts).strip() or None
         for t in texts:
             ctx.urls.extend(extract_urls(t, "text"))
+        # A text that is only a link (nothing but URLs and punctuation) carries no claim to cross-check.
+        # Treat it like a link/QR sent alone, so the verdict asks for the accompanying message.
+        if ctx.message_text and not re.search(r"\w", _URL_RE.sub(" ", refang(ctx.message_text))):
+            ctx.message_text = None
     # de-duplicate by normalized URL, keep first source (url > qr > text order of discovery)
     seen: dict[str, UrlFacts] = {}
     for u in ctx.urls:
