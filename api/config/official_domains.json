@@ -12,6 +12,7 @@
     {"id": "tpbank", "name": "TPBank", "category": "bank", "aliases": ["tpbank", "tp bank", "ngân hàng tiên phong"], "domains": ["tpb.vn"], "tokens": ["tpbank", "tpb"]},
     {"id": "sacombank", "name": "Sacombank", "category": "bank", "aliases": ["sacombank"], "domains": ["sacombank.com.vn"], "tokens": ["sacombank"]},
     {"id": "vib", "name": "VIB", "category": "bank", "aliases": ["vib", "ngân hàng quốc tế"], "domains": ["vib.com.vn"], "tokens": ["vib"]},
+    {"id": "scb", "name": "SCB", "category": "bank", "aliases": ["scb"], "domains": ["scb.com.vn"], "tokens": ["scb"]},
     {"id": "shb", "name": "SHB", "category": "bank", "aliases": ["shb", "ngân hàng sài gòn - hà nội"], "domains": ["shb.com.vn"], "tokens": ["shb"]},
     {"id": "hdbank", "name": "HDBank", "category": "bank", "aliases": ["hdbank"], "domains": ["hdbank.com.vn"], "tokens": ["hdbank"]},
     {"id": "ocb", "name": "OCB", "category": "bank", "aliases": ["ocb", "ngân hàng phương đông"], "domains": ["ocb.com.vn"], "tokens": ["ocb"]},

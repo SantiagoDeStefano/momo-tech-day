@@ -98,6 +98,15 @@ def test_bare_link_text_asks_follow_up():
         assert a.risk_level == b.risk_level, url
 
 
+def test_scb_official_vs_lookalike():
+    # SCB published look-alike domains such as scb.vn-eg.top (VnExpress, 22/8/2022); the real one is scb.com.vn
+    msg = "SCB thông báo: tài khoản của quý khách bị khoá, vui lòng đăng nhập tại https://{} để xác thực."
+    fake = run(msg.format("scb.vn-qq.top"))  # not in the blocklist: must be caught by the cross-check itself
+    assert fake.risk_level == "danger"
+    assert any(f.rule == "ORG_DOMAIN_MISMATCH" for f in fake.findings)
+    assert run(msg.format("scb.com.vn")).risk_level == "likely_safe"
+
+
 def test_vietqr_parse():
     payload = "00020101021238570010A00000072701270006970436011312345678901230208QRIBFTTA5303704540550000" \
               "5802VN62150811chuyen tien6304ABCD"
