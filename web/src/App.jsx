@@ -24,9 +24,11 @@ const EXAMPLES = [
 ];
 
 // Never render anything that looks like a link as a clickable element; defang it in text too.
+// Only dots that precede a letters-only label (".com", ".xyz", ".vn") are host dots. A dot between digits
+// ("500.000đ", "2.350.000đ") is a thousands separator and must stay as typed.
 const defangText = (s) =>
   s.replace(/\bhttps?:\/\//gi, (m) => m.replace(/^http/i, "hxxp")).replace(
-    /\b([a-z0-9-]+)\.(?=[a-z0-9-]+\.?[a-z]{0,6}\b)/gi,
+    /\b([a-z0-9-]+)\.(?=[a-z]{2,}\b)/gi,
     (m, a) => (m.includes("[.]") ? m : `${a}[.]`),
   );
 
