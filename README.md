@@ -39,6 +39,13 @@ dev for that arm alone. Claims came from the **offline heuristic extractor** (no
 3. Two bugs (sender resolution, link text leaking into claims) were found while reading test errors, then fixed. Numbers above are after the fix.
 4. No scam domain in test is on the blocklist snapshot (held out by design). The report includes a sensitivity table for 25% / 50% coverage.
 5. The LLM run (`--llm`) has not been run yet. It needs Bedrock credentials.
+6. **Three changes were made after the numbers above were first produced:** the `URGENT_UNKNOWN_LINK` rule, a heuristic pattern for
+   "xác nhận thanh toán/giao dịch", and the SCB registry entry. They were prompted by hand-tested messages, not by reading test errors
+   (a polite payment scam naming no organisation was labelled "likely safe"), and checked on dev first (offline: TPR 87.7% → 87.9%, FPR
+   0.8% → 1.1%; the extra false positive is a legitimate `scba.gov.ar` link matching SCB's three-letter brand token). The frozen test set
+   was then re-run once on 2026-11-27 and **every figure in the table above is unchanged** (the new rule fired on 46 test records without
+   changing any verdict at the caution line). The freeze check now hashes the file with CRLF normalised, because git on Windows rewrites
+   line endings and made the byte hash differ even though the content is identical to the frozen version.
 
 ## How it works
 
@@ -54,12 +61,16 @@ text / link / image ─▶ ingest (QR decode · vision OCR · URL refang/normali
 |---|---|
 | URL | `BLOCKLISTED`, `NEW_DOMAIN`, `BRAND_IN_SUBDOMAIN`, `BRAND_LOOKALIKE`, `HOMOGLYPH_DOMAIN`, `SUSPICIOUS_TLD` |
 | Claim | `OTP_IN_CHAT`, `FEE_TO_RECEIVE`, `REWARD_LINK`, `SENSITIVE_REQUEST`, `URGENT_PRESSURE` |
-| **Cross** | `ORG_DOMAIN_MISMATCH`, `CREDENTIALS_ON_EXTERNAL`, `OFFICIAL_DOMAIN_MATCH` (negative weight) |
+| **Cross** | `ORG_DOMAIN_MISMATCH`, `CREDENTIALS_ON_EXTERNAL`, `URGENT_UNKNOWN_LINK` (no org named, but urgency + a link nobody in the registry owns), `OFFICIAL_DOMAIN_MATCH` (negative weight) |
 
 - Every evidence line comes from a concrete finding. Anything not checked goes in `unverified` ("chưa xác minh được …").
 - Flagged URLs are always defanged (`hxxps://ghn-vn[.]top`) and never rendered as links.
-- Core asset: [`api/config/official_domains.json`](api/config/official_domains.json), a hand-curated registry of 76 Vietnamese
+- A text that is only a link (no words) has no claim to cross-check, so it is treated like a bare link or QR: the verdict is
+  `insufficient` with a follow-up question, unless the URL alone is clearly malicious (then `danger`).
+- Core asset: [`api/config/official_domains.json`](api/config/official_domains.json), a hand-curated registry of 77 Vietnamese
   banks, e-wallets, shippers, shops, telcos and government bodies (plus `*.gov.vn`). **Verify entries before production use.**
+  As of 2026-11-23 only MoMo, VIB, Techcombank, VNPost and SCB were cross-checked against pages published by those organisations
+  (SCB was added after its own warning, VnExpress 22/8/2022, listed look-alike domains such as `scb.vn-eg.top`; the real one is `scb.com.vn`).
 - Weights, thresholds and verification steps live in `api/config/*.yaml`. `eval/tune.py` rewrites the weights from dev only.
 
 ## Run locally
@@ -152,6 +163,17 @@ docker build -t pay-crosscheck . && docker run -p 8000:8000 -e AWS_BEARER_TOKEN_
 It runs on Cloud Run, HF Spaces (Docker) or any container host. `docker compose up` also starts the sandbox fetcher as a separate
 locked-down container (read-only, no capabilities, not published).
 
+## Known limitations
+
+- **Messages that name no organisation** only get the generic rules. On the `paraphrase` subset cross-check catches 33% vs 23% for URL-only.
+- **Genuine payment links.** Scams that talk the victim into paying through a real MoMo link or QR (the Ví Trả Sau / Vay Nhanh "reward"
+  scenario, MoMo advisories of [22/11/2023](https://www.momo.vn/tin-tuc/thong-bao/bay-lua-qua-duong-link-nhan-thuong-5198) and
+  [18/10/2024](https://www.momo.vn/tin-tuc/thong-bao/canh-bao-mao-danh-momo-lua-dao-nhan-thuong-thong-6795)) point at the real
+  domain, so domain cross-checking cannot flag them.
+- **Screenshots.** OCR can misread one character of a domain, and a screenshot shows only the visible link text: shortened links or
+  links hidden behind other text do not reveal the real address.
+- **Registry coverage.** Only organisations in `official_domains.json` can be cross-checked, and most entries are unverified (see above).
+
 ## Safety (SPEC §12)
 
 - Live fetching happens only in `sandbox/`: server-side, no JS, no form submission, max 2 redirects, 5s timeout, 1MB cap,
@@ -162,5 +184,7 @@ locked-down container (read-only, no capabilities, not published).
 
 - **PhishVN v3.1.1**, Mendeley Data, DOI [10.17632/b97hxbxtpd](https://data.mendeley.com/datasets/b97hxbxtpd), CC BY 4.0.
   Sources: NCSC "Tín Nhiệm Mạng", ChongLuaDao, OpenPhish, Tranco. Changes: sampled, paired with generated messages, QR images rendered.
-- CIC-Trap4Phish was **not** used (contents/licence unverified). QR images are generated from PhishVN URLs instead.
+- CIC-Trap4Phish was **not** used. Checked 2026-11-23: its QR subset is about 1M images generated by script from URLs of public
+  phishing-email datasets, with no message text and no Vietnamese, and no licence is stated on the dataset page. It could only test QR
+  decoding, not the claim-vs-destination check. QR images are generated from PhishVN URLs instead.
 - Message templates (`eval/templates_vi.yaml`) are reconstructed from public advisories. No private chats were used.

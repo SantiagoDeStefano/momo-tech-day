@@ -98,6 +98,19 @@ def test_bare_link_text_asks_follow_up():
         assert a.risk_level == b.risk_level, url
 
 
+def test_polite_payment_scam_naming_no_org_is_not_safe():
+    # a polite scam that names no organisation used to score 0.15 and be shown as "likely safe"
+    msg = ("Anh/chị vui lòng xác nhận khoản thanh toán 2.350.000đ tại đường dẫn sau trong hôm nay "
+           "để tránh bị khoá thẻ: {}")
+    for url in ("https://secure-verify24.online/login", "https://secure-verify24.com/login"):
+        assert run(msg.format(url)).risk_level != "likely_safe", url
+    # urgency + an unknown link is enough even when no action word is recognised
+    v = run("Quý khách vui lòng truy cập đường dẫn sau ngay lập tức, trong 2 giờ nữa tài khoản sẽ bị khoá: https://dich-vu-24h.com/x")
+    assert v.risk_level in ("caution", "danger") and any(f.rule == "URGENT_UNKNOWN_LINK" for f in v.findings)
+    # a relaxed message with an unknown link stays safe
+    assert run("Ê đọc bài này https://vnexpress.net/a.html").risk_level == "likely_safe"
+
+
 def test_scb_official_vs_lookalike():
     # SCB published look-alike domains such as scb.vn-eg.top (VnExpress, 22/8/2022); the real one is scb.com.vn
     msg = "SCB thông báo: tài khoản của quý khách bị khoá, vui lòng đăng nhập tại https://{} để xác thực."

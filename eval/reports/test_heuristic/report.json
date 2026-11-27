@@ -100,11 +100,11 @@
     "fp": 1
    },
    "danger_only": {
-    "tpr": 0.49828178694158076,
+    "tpr": 0.5372279495990836,
     "fpr": 0.0,
     "precision": 1.0,
-    "f1": 0.6651376146788991,
-    "tp": 435,
+    "f1": 0.698956780923994,
+    "tp": 469,
     "fp": 0
    },
    "tpr_at_fpr_1": {
@@ -538,9 +538,9 @@
     "fired": 228,
     "tpr_at_fpr_5": 0.8969072164948454,
     "delta_tpr_at_fpr_5": 0.0,
-    "tpr": 0.8132875143184422,
+    "tpr": 0.852233676975945,
     "fpr": 0.001095290251916758,
-    "delta_tpr": -0.04696449026345939,
+    "delta_tpr": -0.008018327605956554,
     "delta_fpr": 0.0
    },
    "FEE_TO_RECEIVE": {
@@ -632,6 +632,15 @@
     "fpr": 0.001095290251916758,
     "delta_tpr": 0.0,
     "delta_fpr": 0.0
+   },
+   "URGENT_UNKNOWN_LINK": {
+    "fired": 46,
+    "tpr_at_fpr_5": 0.8969072164948454,
+    "delta_tpr_at_fpr_5": 0.0,
+    "tpr": 0.8602520045819015,
+    "fpr": 0.001095290251916758,
+    "delta_tpr": 0.0,
+    "delta_fpr": 0.0
    }
   }
  },
@@ -652,7 +661,7 @@
   "llm": false,
   "message_llm": false,
   "live_lookups": false,
-  "seconds": 11.6,
+  "seconds": 38.4,
   "weights": {
    "BLOCKLISTED": 1.0,
    "ORG_DOMAIN_MISMATCH": 0.55,
@@ -667,6 +676,7 @@
    "SENSITIVE_REQUEST": 0.2,
    "URGENT_PRESSURE": 0.1,
    "REWARD_LINK": 0.4,
+   "URGENT_UNKNOWN_LINK": 0.4,
    "OFFICIAL_DOMAIN_MATCH": -0.3
   },
   "thresholds": {

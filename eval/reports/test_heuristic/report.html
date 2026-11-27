@@ -21,7 +21,7 @@ th{color:var(--ink2);font-weight:600}.wrap{overflow-x:auto}.pos{color:var(--pos)
 </style></head><body><main>
 <h1>Pay Crosscheck — evaluation report</h1>
 <p class="sub">Split <b>test</b> · n=1786 (873 scam / 913 legit) ·
-claims: <b>heuristic (no LLM)</b> · live lookups: False · 11.6s</p>
+claims: <b>heuristic (no LLM)</b> · live lookups: False · 38.4s</p>
 <div class="kpi">
 <div><b>+59.8%</b><span>TPR @ 5% FPR, cross-check − URL-only<br>95% CI [+56.6%, +63.0%]</span></div>
 <div><b>+31.8%</b><span>TPR @ 5% FPR, cross-check − (URL + message)<br>95% CI [+28.9%, +35.3%]</span></div>
@@ -38,7 +38,7 @@ claims: <b>heuristic (no LLM)</b> · live lookups: False · 11.6s</p>
 but none of the claim↔destination rules — the gap between it and the full cross-check is the effect of the cross-check itself.</p>
 
 <h2>Ablation: drop one rule from the cross-check</h2>
-<div class="wrap"><table><tr><th>Rule removed</th><th>fired</th><th>ΔTPR</th><th>ΔFPR</th><th>ΔTPR@5%FPR</th></tr><tr><td>REWARD_LINK</td><td>261</td><td class='neg'>-17.5%</td><td class=''>+0.0%</td><td>-13.7%</td></tr><tr><td>ORG_DOMAIN_MISMATCH</td><td>403</td><td class='neg'>-10.0%</td><td class=''>-0.1%</td><td>-4.7%</td></tr><tr><td>OTP_IN_CHAT</td><td>69</td><td class='neg'>-7.9%</td><td class=''>+0.0%</td><td>-2.1%</td></tr><tr><td>CREDENTIALS_ON_EXTERNAL</td><td>228</td><td class='neg'>-4.7%</td><td class=''>+0.0%</td><td>+0.0%</td></tr><tr><td>FEE_TO_RECEIVE</td><td>60</td><td class='neg'>-4.4%</td><td class=''>+0.0%</td><td>+0.0%</td></tr><tr><td>BRAND_LOOKALIKE</td><td>168</td><td class='neg'>-2.2%</td><td class=''>+0.0%</td><td>-1.8%</td></tr><tr><td>BRAND_IN_SUBDOMAIN</td><td>72</td><td class='neg'>-1.5%</td><td class=''>+0.0%</td><td>-1.1%</td></tr><tr><td>SENSITIVE_REQUEST</td><td>494</td><td class='neg'>-0.6%</td><td class=''>+0.0%</td><td>-1.4%</td></tr><tr><td>OFFICIAL_DOMAIN_MATCH</td><td>381</td><td class=''>+0.0%</td><td class='neg'>+3.1%</td><td>-3.7%</td></tr><tr><td>SUSPICIOUS_TLD</td><td>211</td><td class=''>+0.0%</td><td class=''>+0.0%</td><td>-2.3%</td></tr><tr><td>BLOCKLISTED</td><td>0</td><td class=''>+0.0%</td><td class=''>+0.0%</td><td>+0.0%</td></tr><tr><td>HOMOGLYPH_DOMAIN</td><td>0</td><td class=''>+0.0%</td><td class=''>+0.0%</td><td>+0.0%</td></tr><tr><td>NEW_DOMAIN</td><td>0</td><td class=''>+0.0%</td><td class=''>+0.0%</td><td>+0.0%</td></tr><tr><td>URGENT_PRESSURE</td><td>166</td><td class=''>+0.0%</td><td class=''>+0.0%</td><td>+0.0%</td></tr></table></div>
+<div class="wrap"><table><tr><th>Rule removed</th><th>fired</th><th>ΔTPR</th><th>ΔFPR</th><th>ΔTPR@5%FPR</th></tr><tr><td>REWARD_LINK</td><td>261</td><td class='neg'>-17.5%</td><td class=''>+0.0%</td><td>-13.7%</td></tr><tr><td>ORG_DOMAIN_MISMATCH</td><td>403</td><td class='neg'>-10.0%</td><td class=''>-0.1%</td><td>-4.7%</td></tr><tr><td>OTP_IN_CHAT</td><td>69</td><td class='neg'>-7.9%</td><td class=''>+0.0%</td><td>-2.1%</td></tr><tr><td>FEE_TO_RECEIVE</td><td>60</td><td class='neg'>-4.4%</td><td class=''>+0.0%</td><td>+0.0%</td></tr><tr><td>BRAND_LOOKALIKE</td><td>168</td><td class='neg'>-2.2%</td><td class=''>+0.0%</td><td>-1.8%</td></tr><tr><td>BRAND_IN_SUBDOMAIN</td><td>72</td><td class='neg'>-1.5%</td><td class=''>+0.0%</td><td>-1.1%</td></tr><tr><td>CREDENTIALS_ON_EXTERNAL</td><td>228</td><td class='neg'>-0.8%</td><td class=''>+0.0%</td><td>+0.0%</td></tr><tr><td>SENSITIVE_REQUEST</td><td>494</td><td class='neg'>-0.6%</td><td class=''>+0.0%</td><td>-1.4%</td></tr><tr><td>OFFICIAL_DOMAIN_MATCH</td><td>381</td><td class=''>+0.0%</td><td class='neg'>+3.1%</td><td>-3.7%</td></tr><tr><td>SUSPICIOUS_TLD</td><td>211</td><td class=''>+0.0%</td><td class=''>+0.0%</td><td>-2.3%</td></tr><tr><td>BLOCKLISTED</td><td>0</td><td class=''>+0.0%</td><td class=''>+0.0%</td><td>+0.0%</td></tr><tr><td>HOMOGLYPH_DOMAIN</td><td>0</td><td class=''>+0.0%</td><td class=''>+0.0%</td><td>+0.0%</td></tr><tr><td>NEW_DOMAIN</td><td>0</td><td class=''>+0.0%</td><td class=''>+0.0%</td><td>+0.0%</td></tr><tr><td>URGENT_PRESSURE</td><td>166</td><td class=''>+0.0%</td><td class=''>+0.0%</td><td>+0.0%</td></tr><tr><td>URGENT_UNKNOWN_LINK</td><td>46</td><td class=''>+0.0%</td><td class=''>+0.0%</td><td>+0.0%</td></tr></table></div>
 
 <h2>Counterfactual controls</h2>
 <div class="wrap"><table><tr><th>Arm</th><th>Link↔QR disagreement</th><th>Swap pairs right (lookalike)</th><th>Swap pairs right (no-brand real phish)</th><th>OTP-added pairs right</th></tr><tr><td>URL lookup only</td><td>0.0%</td><td>85.0%</td><td>20.0%</td><td>0.0%</td></tr><tr><td>Message only</td><td>0.0%</td><td>0.0%</td><td>0.0%</td><td>100.0%</td></tr><tr><td>URL + message (no cross-check)</td><td>0.0%</td><td>85.0%</td><td>10.0%</td><td>100.0%</td></tr><tr><td>Cross-check (full)</td><td>0.0%</td><td>100.0%</td><td>100.0%</td><td>100.0%</td></tr></table></div>
@@ -157,11 +157,11 @@ scam domain is blocklisted (the "brand-new domain" case). This table simulates p
     &quot;fp&quot;: 1
    },
    &quot;danger_only&quot;: {
-    &quot;tpr&quot;: 0.49828178694158076,
+    &quot;tpr&quot;: 0.5372279495990836,
     &quot;fpr&quot;: 0.0,
     &quot;precision&quot;: 1.0,
-    &quot;f1&quot;: 0.6651376146788991,
-    &quot;tp&quot;: 435,
+    &quot;f1&quot;: 0.698956780923994,
+    &quot;tp&quot;: 469,
     &quot;fp&quot;: 0
    },
    &quot;tpr_at_fpr_1&quot;: {
@@ -595,9 +595,9 @@ scam domain is blocklisted (the "brand-new domain" case). This table simulates p
     &quot;fired&quot;: 228,
     &quot;tpr_at_fpr_5&quot;: 0.8969072164948454,
     &quot;delta_tpr_at_fpr_5&quot;: 0.0,
-    &quot;tpr&quot;: 0.8132875143184422,
+    &quot;tpr&quot;: 0.852233676975945,
     &quot;fpr&quot;: 0.001095290251916758,
-    &quot;delta_tpr&quot;: -0.04696449026345939,
+    &quot;delta_tpr&quot;: -0.008018327605956554,
     &quot;delta_fpr&quot;: 0.0
    },
    &quot;FEE_TO_RECEIVE&quot;: {
@@ -689,6 +689,15 @@ scam domain is blocklisted (the "brand-new domain" case). This table simulates p
     &quot;fpr&quot;: 0.001095290251916758,
     &quot;delta_tpr&quot;: 0.0,
     &quot;delta_fpr&quot;: 0.0
+   },
+   &quot;URGENT_UNKNOWN_LINK&quot;: {
+    &quot;fired&quot;: 46,
+    &quot;tpr_at_fpr_5&quot;: 0.8969072164948454,
+    &quot;delta_tpr_at_fpr_5&quot;: 0.0,
+    &quot;tpr&quot;: 0.8602520045819015,
+    &quot;fpr&quot;: 0.001095290251916758,
+    &quot;delta_tpr&quot;: 0.0,
+    &quot;delta_fpr&quot;: 0.0
    }
   }
  },
@@ -709,7 +718,7 @@ scam domain is blocklisted (the "brand-new domain" case). This table simulates p
   &quot;llm&quot;: false,
   &quot;message_llm&quot;: false,
   &quot;live_lookups&quot;: false,
-  &quot;seconds&quot;: 11.6,
+  &quot;seconds&quot;: 38.4,
   &quot;weights&quot;: {
    &quot;BLOCKLISTED&quot;: 1.0,
    &quot;ORG_DOMAIN_MISMATCH&quot;: 0.55,
@@ -724,6 +733,7 @@ scam domain is blocklisted (the "brand-new domain" case). This table simulates p
    &quot;SENSITIVE_REQUEST&quot;: 0.2,
    &quot;URGENT_PRESSURE&quot;: 0.1,
    &quot;REWARD_LINK&quot;: 0.4,
+   &quot;URGENT_UNKNOWN_LINK&quot;: 0.4,
    &quot;OFFICIAL_DOMAIN_MATCH&quot;: -0.3
   },
   &quot;thresholds&quot;: {

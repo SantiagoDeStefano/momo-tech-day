@@ -180,6 +180,23 @@ def r_credentials_on_external(ctx, w):
     return out
 
 
+def r_urgent_unknown_link(ctx, w):
+    """No organisation to compare against, but the message hurries you onto a link nobody in the registry owns.
+
+    Without this a polite, keyword-free scam ("confirm your payment today or your card is blocked") that
+    names no organisation scores close to zero and would be shown as "likely safe".
+    """
+    c = ctx.claims
+    if c.claimed_org_id or c.urgency != "high" or c.requested_channel != "external_url":
+        return []
+    for u in ctx.urls:
+        if u.official_owner is None:
+            return [Finding(rule="URGENT_UNKNOWN_LINK", weight=w["URGENT_UNKNOWN_LINK"], url=u.normalized,
+                            evidence_type="domain_mismatch",
+                            detail_vi=f"Tin nhắn giục bạn làm gấp qua đường link {_d(u)}, một tên miền không thuộc tổ chức nào trong danh bạ và tin nhắn cũng không nói rõ ai gửi.")]
+    return []
+
+
 def r_official_match(ctx, w):
     c = ctx.claims
     if not c.claimed_org_id or not ctx.urls:
@@ -202,7 +219,7 @@ CLAIM_RULES: dict[str, Callable] = {
 # Order matters: mismatch sets u.official_match, which the next two read.
 CROSS_RULES: dict[str, Callable] = {
     "ORG_DOMAIN_MISMATCH": r_org_domain_mismatch, "CREDENTIALS_ON_EXTERNAL": r_credentials_on_external,
-    "OFFICIAL_DOMAIN_MATCH": r_official_match,
+    "URGENT_UNKNOWN_LINK": r_urgent_unknown_link, "OFFICIAL_DOMAIN_MATCH": r_official_match,
 }
 ALL_RULES = {**URL_RULES, **CLAIM_RULES, **CROSS_RULES}
 

@@ -55,7 +55,8 @@ def load(split: str) -> list[dict]:
     p = DS / f"{split}.jsonl"
     if split == "test":
         want = (DS / "test.sha256").read_text().strip()
-        got = hashlib.sha256(p.read_bytes()).hexdigest()
+        # Hash the content, not the checkout: git on Windows (core.autocrlf) turns LF into CRLF and would break the freeze check.
+        got = hashlib.sha256(p.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
         if want != got:
             raise SystemExit("test.jsonl does not match the frozen hash (eval/datasets/test.sha256). Refusing to run.")
     return [json.loads(ln) for ln in p.read_text(encoding="utf-8").splitlines() if ln.strip()]

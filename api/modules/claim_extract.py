@@ -31,7 +31,7 @@ _ACTIONS: list[tuple[str, str]] = [
     ("provide_otp", r"\b(otp|ma xac (thuc|nhan|minh)|ma kich hoat|ma bao mat|ma xac thuc giao dich|smart ?otp)\b"),
     ("provide_card", r"\b(so the|thong tin the|cvv|cvc|ngay het han the|ma pin)\b"),
     ("install_app", r"\b(tai (ve )?(ung dung|app)|cai (dat )?(ung dung|app)|\.apk|file apk|tai ban cap nhat)\b"),
-    ("login", r"\b(dang nhap|xac (minh|thuc) (tai khoan|danh tinh|thong tin)|kich hoat lai|mo khoa tai khoan|cap nhat (thong tin )?tai khoan|xac nhan (tai khoan|danh tinh)|xac minh (tai|o|ngay)|mat khau|chuan hoa thong tin|cap nhat sinh trac)\b"),
+    ("login", r"\b(dang nhap|xac (minh|thuc) (tai khoan|danh tinh|thong tin)|kich hoat lai|mo khoa tai khoan|cap nhat (thong tin )?tai khoan|xac nhan (tai khoan|danh tinh)|xac nhan (khoan |lai )?(thanh toan|giao dich)|xac minh (tai|o|ngay)|mat khau|chuan hoa thong tin|cap nhat sinh trac)\b"),
     ("pay_fee", r"\b((nop|thanh toan|dong|tra|chuyen) (them )?(phi|le phi|tien phat|phat)|phi (van chuyen|giao hang|xu ly|thu tuc|bao hiem|kich hoat|mo khoa)|tien coc|dat coc|phi thue)\b"),
     ("transfer_money", r"\b(chuyen (khoan|tien)|nap tien|chuyen vao (tai khoan|so tai khoan)|stk)\b"),
     ("update_address", r"\b(cap nhat dia chi|xac nhan (lai )?dia chi|sai dia chi|dia chi (khong (chinh xac|day du|hop le)|giao hang))\b"),
