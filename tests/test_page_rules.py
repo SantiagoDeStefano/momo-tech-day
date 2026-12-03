@@ -212,3 +212,36 @@ def test_sandbox_refusal_reason_is_mapped_from_its_detail(monkeypatch):
         monkeypatch.setattr(httpx, "AsyncClient", C)
         monkeypatch.setattr(url_intel.cache, "get", lambda k: None)
         assert asyncio.run(url_intel.sandbox_fetch(normalize_url("http://dead.example.top/"))) == (None, want)
+
+
+# ---------------------------------------------------------------- bare link to step one of a multi-step kit
+def test_title_brand_with_phone_box_and_lure_is_impersonation():
+    """Step one of a MoMo gift kit asks only for a phone number; the OTP comes on step two."""
+    f = _fired(_ctx(page=_page(title="MoMo - Nhận quà tri ân", brand_text="MoMo - Nhận quà tri ân",
+                               field_categories=["phone"], text_lures=["reward"], num_inputs=1)))
+    assert "MoMo" in f["PAGE_IMPERSONATES"].detail_vi and "momo.vn" in f["PAGE_IMPERSONATES"].detail_vi
+
+
+def test_news_page_naming_a_bank_with_a_search_box_is_not_impersonation():
+    f = _fired(_ctx(page=_page(title="Vietcombank tăng lãi suất tiết kiệm", brand_text="Vietcombank tăng lãi suất",
+                               field_categories=[], num_inputs=1)))
+    assert "PAGE_IMPERSONATES" not in f
+
+
+def test_impersonation_never_fires_on_the_real_domain():
+    f = _fired(_ctx(url="https://momo.vn/qua", official_owner="momo",
+                    page=_page(title="MoMo - Nhận quà", field_categories=["phone"], text_lures=["reward"], num_inputs=1)))
+    assert "PAGE_IMPERSONATES" not in f
+
+
+def test_bare_link_to_step_one_kit_on_free_host_is_danger():
+    from api import orchestrator
+    from api.modules import verdict
+    u = normalize_url("https://qua-tri-an-2026.pages.dev/")
+    u.page = _page(final_url=u.normalized, final_host=u.host, final_domain=u.registrable_domain,
+                   title="MoMo - Nhận quà tri ân", field_categories=["phone"], text_lures=["reward"], num_inputs=1)
+    ctx = CheckContext(urls=[u])
+    rules.run(ctx, W, {"url", "claim", "cross"})
+    score = min(1.0, sum(f.weight for f in ctx.mismatch_findings))
+    v = verdict.assemble(ctx, score)
+    assert v.risk_level == "danger" and "MoMo" in v.verification_step

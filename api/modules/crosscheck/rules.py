@@ -116,6 +116,31 @@ def r_page_brand_mismatch(ctx, w):
     return []
 
 
+def r_page_impersonates(ctx, w):
+    """The page's own title names a registered organisation, on a domain that organisation doesn't own, and it
+    gives the user somewhere to type. Covers a bare link to the first step of a multi-step kit ("Nhập số điện
+    thoại để nhận quà MoMo" -> OTP on the next page), which PAGE_BRAND_MISMATCH misses because step one asks
+    for nothing sensitive yet. The title only, not headings: a news article about a bank names it in an h1.
+    Needs a lure, a login-ish field or a free host too, so a fan page with a search box stays quiet.
+    """
+    reg = get_registry()
+    for u, p, d in _pages(ctx):
+        if p.sensitive or p.offers_apk or not p.num_inputs:
+            continue  # PAGE_BRAND_MISMATCH speaks for those; nothing to type = nothing to steal yet
+        org = reg.resolve_org(p.title)
+        if not org:
+            continue
+        loginish = {"phone", "email", "full_name"} & set(p.field_categories)
+        if not (p.text_lures or loginish or _free_host(p.final_host or u.host)):
+            continue
+        return [Finding(rule="PAGE_IMPERSONATES", weight=w["PAGE_IMPERSONATES"], evidence_type="page",
+                        url=u.normalized,
+                        detail_vi=f"Trang {d} tự đặt tên là {org.name} và có ô cho người dùng nhập, nhưng không nằm "
+                                  f"trên tên miền chính thức của {org.name} ({_official_list(org.id)}). Trang giả thường "
+                                  "hỏi số điện thoại trước, rồi đòi mã OTP ở bước sau.")]
+    return []
+
+
 def r_page_offers_apk(ctx, w):
     """Installing an .apk from a web page is how the fake VNeID / tax / EVN / bank apps get on phones."""
     for u, p, d in _pages(ctx):
@@ -406,6 +431,7 @@ URL_RULES: dict[str, Callable] = {
         "PAGE_ASKS_PASSWORD": r_page_asks_password, "PAGE_BRAND_MISMATCH": r_page_brand_mismatch,
         "PAGE_FORM_POSTS_OFFSITE": r_page_form_offsite, "PAGE_REDIRECT_OFFSITE": r_page_redirect_offsite,
         "PAGE_JS_TRICKS": r_page_js_tricks, "PAGE_OFFERS_APK": r_page_offers_apk,
+        "PAGE_IMPERSONATES": r_page_impersonates,
     },
 }
 PAGE_RULES = frozenset(k for k in URL_RULES if k.startswith("PAGE_"))

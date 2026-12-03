@@ -40,9 +40,9 @@ def _verification_step(ctx: CheckContext, level: str) -> str:
         return VERIFY_CAMPAIGN
     else:
         key = "_default"
-    if org is None and key == "PAGE_BRAND_MISMATCH":
+    if org is None and key in ("PAGE_BRAND_MISMATCH", "PAGE_IMPERSONATES"):
         # Bare link, no message naming anyone: name the organisation the page itself pretends to be.
-        org = next((o for u in ctx.urls if u.page and (o := reg.resolve_org(u.page.brand_text))), None)
+        org = next((o for u in ctx.urls if u.page and (o := reg.resolve_org(u.page.title) or reg.resolve_org(u.page.brand_text))), None)
     tpl = steps.get(key, steps["_default"])
     return tpl.format(
         org=org.name if org else (ctx.claims.claimed_org or "tổ chức đó"),

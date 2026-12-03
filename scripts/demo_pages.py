@@ -12,6 +12,7 @@ Pages (crude on purpose: they only need the signals a real kit has, not its look
   /go           302 redirect to /js-gift (redirect chain)
   /iframe       harmless shell that embeds /bank-login in an iframe
   /apk          "Spotify Premium MOD APK" download page (shape of a real one seen via OpenPhish, 2026-12)
+  /momo-step1   step one of a multi-step kit: titled MoMo, asks only for a phone number (OTP comes on step two)
   /shop         ordinary page: a search box and a newsletter email field (must NOT be flagged)
 """
 from __future__ import annotations
@@ -51,6 +52,10 @@ setTimeout(() => {
 <h1>Spotify Premium</h1><h2>Features of Spotify Premium Mod APK</h2><p>Ad-Free Listening. Offline Downloads.</p>
 <a href="/files/spotify-premium-mod.apk">Download APK (82 MB)</a>
 <form action="/subscribe"><input type="email" name="email" placeholder="Email"></form>
+</body></html>""",
+    "/momo-step1": """<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>MoMo - Nhận quà tri ân</title></head>
+<body><h2>Chúc mừng bạn nhận được quà tặng!</h2><p>Nhập số điện thoại đăng ký ví để nhận thưởng.</p>
+<form action="/step2"><input type="tel" name="phone" placeholder="Số điện thoại"><button>Tiếp tục</button></form>
 </body></html>""",
     "/shop": """<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Cửa hàng hoa Mai</title></head>
 <body><h1>Hoa tươi giao trong ngày</h1><form action="/search"><input name="q" placeholder="Tìm hoa..."></form>
