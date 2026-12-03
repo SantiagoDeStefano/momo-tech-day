@@ -660,6 +660,15 @@
     "delta_tpr": 0.0,
     "delta_fpr": 0.0
    },
+   "PAGE_HOST_FLAGGED": {
+    "fired": 0,
+    "tpr_at_fpr_5": 0.8866799204771372,
+    "delta_tpr_at_fpr_5": 0.0,
+    "tpr": 0.878727634194831,
+    "fpr": 0.010526315789473684,
+    "delta_tpr": 0.0,
+    "delta_fpr": 0.0
+   },
    "PAGE_IMPERSONATES": {
     "fired": 0,
     "tpr_at_fpr_5": 0.8866799204771372,
@@ -761,7 +770,7 @@
   "llm": false,
   "message_llm": false,
   "live_lookups": false,
-  "seconds": 4.5,
+  "seconds": 4.1,
   "weights": {
    "BLOCKLISTED": 1.0,
    "ORG_DOMAIN_MISMATCH": 0.55,
@@ -785,6 +794,7 @@
    "PAGE_ASKS_PASSWORD": 0.25,
    "PAGE_BRAND_MISMATCH": 0.5,
    "PAGE_IMPERSONATES": 0.45,
+   "PAGE_HOST_FLAGGED": 0.8,
    "PAGE_FORM_POSTS_OFFSITE": 0.2,
    "PAGE_REDIRECT_OFFSITE": 0.15,
    "PAGE_JS_TRICKS": 0.15,
