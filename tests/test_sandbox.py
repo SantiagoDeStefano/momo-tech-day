@@ -199,3 +199,16 @@ def test_browser_cannot_reach_private_addresses_even_past_the_precheck(browser_c
     except Exception:  # noqa: BLE001 - navigation error through the refusing proxy is a pass too
         return
     assert d["fields"] == [] and d["status"] in (403, None)
+
+
+def test_apk_download_page_is_detected_in_both_modes(monkeypatch, pages):
+    monkeypatch.setattr(netguard, "ALLOW_PRIVATE", True)
+    d = TestClient(sandbox.app).post("/fetch", json={"url": pages + "/apk", "render": False}).json()
+    assert d["offers_apk"] and d["apk_links"] == 1 and "apk" in d["text_lures"] and d["sensitive"] == []
+
+
+def test_render_sees_apk_link_and_ordinary_page_has_none(browser_client, pages):
+    a = browser_client.post("/fetch", json={"url": pages + "/apk"}).json()
+    assert a["mode"] == "render" and a["offers_apk"] and "Spotify" in a["brand_text"]
+    s = browser_client.post("/fetch", json={"url": pages + "/shop"}).json()
+    assert not s["offers_apk"] and "apk" not in s["text_lures"]

@@ -96,6 +96,7 @@ def _run_intel(monkeypatch, fake):
 
 
 @pytest.mark.parametrize("err,phrase", [("unreachable", "không phản hồi"), ("refused", "mạng nội bộ"),
+                                        ("dns", "không còn tồn tại"), ("port", "cổng"),
                                         ("site error (500)", "không tải được")])
 def test_a_page_that_could_not_be_opened_is_unknown_never_safe(monkeypatch, err, phrase):
     async def fail(u):
@@ -143,3 +144,71 @@ def test_a_redirect_alone_is_not_evidence():
               final_domain="githubusercontent.com", redirect_domains=["openphish.com", "githubusercontent.com"],
               sensitive=[], num_inputs=0)
     assert _fired(_ctx("https://openphish.com/feed.txt", page=p)) == {}
+
+
+# ---------------------------------------------------------------- APK installs
+def test_real_spotify_mod_apk_page_from_openphish_is_danger_even_as_a_bare_link():
+    """Replays the sandbox output for https://spotifypremiumm.com.in/ (OpenPhish, 2026-12) through the API.
+
+    It is not a password/card page, it is a "Spotify Premium MOD APK" download page: only an email box,
+    so the sensitive-data rules correctly stay quiet. It was scored 0. Brand + APK push must catch it."""
+    seen = {"mode": "render", "final_url": "https://spotifypremiumm.com.in/", "status": 200,
+            "title": "Spotify Premium MOD APK Latest Version Download for Android 2026 - Spotify",
+            "redirect_hosts": ["spotifypremiumm.com.in"],
+            "brand_text": "Spotify Premium MOD APK Latest Version Download for Android 2026 - Spotify | Spotify | "
+                          "Features of Spotify Premium Mod APK | Spotify Premium Logo",
+            "field_categories": ["email"], "text_asks": [], "text_lures": ["apk"], "sensitive": [],
+            "num_inputs": 4, "form_actions": ["spotifypremiumm.com.in"], "js_signals": [], "dialogs": 0,
+            "offers_apk": False, "apk_links": 0}
+    ctx = CheckContext(urls=[normalize_url("https://spotifypremiumm.com.in/")])
+    ctx.urls[0].page = url_intel._page_facts(seen)
+    rules.run(ctx, W, {"url"})
+    fired = {f.rule: f for f in ctx.mismatch_findings}
+    assert "PAGE_BRAND_MISMATCH" in fired and "APK" in fired["PAGE_BRAND_MISMATCH"].detail_vi
+    assert sum(f.weight for f in ctx.mismatch_findings) >= load_yaml("thresholds.yaml")["danger"]
+
+
+def test_a_direct_apk_download_on_an_unregistered_domain_fires():
+    f = _fired(_ctx(page=_page(offers_apk=True, apk_links=1)))
+    assert ".apk" in f["PAGE_OFFERS_APK"].detail_vi
+
+
+def test_merely_talking_about_apks_without_a_brand_is_not_evidence():
+    """A tech blog article about APKs on an unknown domain: no install link, no brand, no data request."""
+    assert _fired(_ctx(page=_page(text_lures=["apk"], brand_text="Cách kiểm tra file APK an toàn", num_inputs=1))) == {}
+
+
+def test_official_app_download_page_is_not_flagged():
+    ctx = _ctx("https://momo.vn/tai-app", page=_page(offers_apk=True, apk_links=1, brand_text="MoMo"),
+               official_owner="momo")
+    assert _fired(ctx) == {}
+
+
+def test_sandbox_refusal_reason_is_mapped_from_its_detail(monkeypatch):
+    """Regression: a dead domain ("dns failure") was reported as "blocked: points to the internal network"."""
+    import httpx
+
+    class R:
+        def __init__(self, detail):
+            self.status_code, self.headers, self._d = 422, {"content-type": "application/json"}, {"detail": detail}
+
+        def json(self):
+            return self._d
+
+    for detail, want in (("dns failure", "dns"), ("non-public address refused", "refused"), ("port 22 not allowed", "port")):
+        class C:
+            def __init__(self, *a, **k):
+                pass
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *a):
+                return False
+
+            async def post(self, *a, d=detail, **k):
+                return R(d)
+        monkeypatch.setattr(url_intel.settings, "sandbox_url", "http://sandbox.test")
+        monkeypatch.setattr(httpx, "AsyncClient", C)
+        monkeypatch.setattr(url_intel.cache, "get", lambda k: None)
+        assert asyncio.run(url_intel.sandbox_fetch(normalize_url("http://dead.example.top/"))) == (None, want)

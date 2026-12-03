@@ -11,6 +11,7 @@ Pages (crude on purpose: they only need the signals a real kit has, not its look
                 A plain fetch sees nothing here; only the rendered mode catches it.
   /go           302 redirect to /js-gift (redirect chain)
   /iframe       harmless shell that embeds /bank-login in an iframe
+  /apk          "Spotify Premium MOD APK" download page (shape of a real one seen via OpenPhish, 2026-12)
   /shop         ordinary page: a search box and a newsletter email field (must NOT be flagged)
 """
 from __future__ import annotations
@@ -45,6 +46,12 @@ setTimeout(() => {
 </script></body></html>""",
     "/iframe": """<!doctype html><html><head><meta charset="utf-8"><title>Thông báo</title></head>
 <body><p>Vui lòng hoàn tất bên dưới.</p><iframe src="/bank-login" width="380" height="600"></iframe></body></html>""",
+    "/apk": """<!doctype html><html lang="en"><head><meta charset="utf-8">
+<title>Spotify Premium MOD APK Latest Version Download for Android 2026 - Spotify</title></head><body>
+<h1>Spotify Premium</h1><h2>Features of Spotify Premium Mod APK</h2><p>Ad-Free Listening. Offline Downloads.</p>
+<a href="/files/spotify-premium-mod.apk">Download APK (82 MB)</a>
+<form action="/subscribe"><input type="email" name="email" placeholder="Email"></form>
+</body></html>""",
     "/shop": """<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Cửa hàng hoa Mai</title></head>
 <body><h1>Hoa tươi giao trong ngày</h1><form action="/search"><input name="q" placeholder="Tìm hoa..."></form>
 <p>Đăng ký nhận tin khuyến mãi:</p><form action="/sub"><input type="email" name="email" placeholder="Email"></form>

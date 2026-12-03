@@ -20,6 +20,7 @@ PAGE_ASKS_PERSONAL_INFO: "Đừng nhập CCCD, ngày sinh hay số tài khoản 
 PAGE_ASKS_PASSWORD: "Không đăng nhập qua trang này. Tự mở app hoặc website chính thức để đăng nhập."
 PAGE_FORM_POSTS_OFFSITE: "Thông tin nhập trên trang này bị gửi đi nơi khác. Đừng nhập gì cả."
 PAGE_REDIRECT_OFFSITE: "Link này dẫn bạn sang trang khác với địa chỉ ban đầu. Đừng nhập thông tin; kiểm tra qua app chính thức."
+PAGE_OFFERS_APK: "Không tải và cài file .apk từ trang này. Chỉ cài ứng dụng từ Google Play hoặc App Store; app giả có thể đọc mã OTP và chiếm tài khoản ngân hàng của bạn."
 PAGE_JS_TRICKS: "Trang dùng thủ thuật để giữ chân hoặc lừa bạn. Đóng trang và không làm theo hướng dẫn trên đó."
 _default: "Nếu còn nghi ngờ, hãy tự mở app chính thức hoặc gọi tổng đài chính thức để kiểm tra, đừng làm theo hướng dẫn trong tin nhắn."
 _insufficient: "Gửi thêm nội dung tin nhắn đi kèm để kiểm tra chính xác hơn."

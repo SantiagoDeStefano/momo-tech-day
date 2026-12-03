@@ -31,7 +31,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
 from netguard import ALLOW_PRIVATE, GuardProxy, Refused, resolve_public
-from scan import fold, summarise
+from scan import fold, is_apk_url, summarise
 
 log = logging.getLogger("sandbox")
 logging.basicConfig(level=logging.INFO)
@@ -120,7 +120,7 @@ class _Static(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.title, self.heads, self.alts, self.meta = "", [], [], {}
-        self.fields, self.forms, self.labels = [], [], {}
+        self.fields, self.forms, self.labels, self.links = [], [], {}, []
         self.text: list[str] = []
         self._stack: list[str] = []
         self._label_for: str | None = None
@@ -131,6 +131,8 @@ class _Static(HTMLParser):
         self._stack.append(tag)
         if tag == "form":
             self.forms.append(a.get("action", ""))
+        elif tag == "a" and a.get("href") and len(self.links) < 400:
+            self.links.append(a["href"])
         elif tag in ("input", "textarea", "select"):
             if tag == "input" and a.get("type", "").lower() == "hidden":
                 return
@@ -217,6 +219,7 @@ async def _static_fetch(url: str) -> dict:
     return {"mode": "static", "final_url": url, "status": status, "title": p.title or None, "hops": hops,
             "fields": p.fields, "text": " ".join(p.text), "brand": brand[:600],
             "forms": [urljoin(url, a) if a else url for a in p.forms], "js": {}, "dialogs": [],
+            "links": [urljoin(url, h) for h in p.links], "apk_requests": 0,
             "requests": len(hops), "blocked_requests": 0}
 
 
@@ -259,6 +262,7 @@ _READ_JS = """
   const cm = !!(document.oncontextmenu || (document.body && document.body.oncontextmenu));
   return {
     fields, forms: [...document.forms].map(f => f.action || location.href),
+    links: [...document.querySelectorAll('a[href]')].slice(0, 400).map(a => a.href),
     title: document.title || '',
     brand: [document.title, meta('og:site_name'), meta('og:title'), ...heads, ...alts].filter(Boolean).join(' | ').slice(0, 600),
     text: (document.body ? document.body.innerText : '').slice(0, 20000),
@@ -275,11 +279,13 @@ async def _render(url: str) -> dict:
         locale="vi-VN", timezone_id="Asia/Ho_Chi_Minh", accept_downloads=False, service_workers="block",
         ignore_https_errors=True, permissions=[], java_script_enabled=True,
     )
-    counts = {"requests": 0, "blocked": 0}
+    counts = {"requests": 0, "blocked": 0, "apk": 0}
 
     async def gate(route):
         counts["requests"] += 1
-        if counts["requests"] > MAX_REQUESTS or route.request.resource_type in ("image", "media", "font"):
+        apk = is_apk_url(route.request.url)
+        counts["apk"] += apk  # a page that starts an .apk download by itself; never let it through
+        if apk or counts["requests"] > MAX_REQUESTS or route.request.resource_type in ("image", "media", "font"):
             counts["blocked"] += 1
             await route.abort()
         else:
@@ -318,12 +324,14 @@ async def _render(url: str) -> dict:
                 continue
             data["fields"] += sub["fields"]
             data["forms"] += sub["forms"]
+            data["links"] += sub["links"]
             data["text"] += "\n" + sub["text"][:5000]
             if sub["brand"]:
                 data["brand"] = (data["brand"] + " | " + sub["brand"])[:600]
         return {"mode": "render", "final_url": page.url, "status": resp.status if resp else None,
                 "title": data["title"][:200] or None, "hops": hops, "fields": data["fields"], "text": data["text"],
                 "brand": data["brand"], "forms": data["forms"], "js": data["js"], "dialogs": dialogs[:5],
+                "links": data["links"], "apk_requests": counts["apk"],
                 "requests": counts["requests"], "blocked_requests": counts["blocked"]}
     finally:
         await ctx.close()
@@ -357,7 +365,8 @@ async def fetch(req: Req):
         except Refused as e:
             raise HTTPException(422, str(e))
 
-    s = summarise(fields=raw["fields"], text=raw["text"], form_actions=[_host(f) for f in raw["forms"]])
+    s = summarise(fields=raw["fields"], text=raw["text"], form_actions=[_host(f) for f in raw["forms"]],
+                  links=raw["links"], apk_requests=raw["apk_requests"])
     # Only derived signals leave the sandbox. raw["text"] and the HTML are dropped here.
     return {
         "mode": raw["mode"], "render_error": render_error, "elapsed_ms": int((time.monotonic() - t0) * 1000),

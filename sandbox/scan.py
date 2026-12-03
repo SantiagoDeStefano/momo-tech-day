@@ -63,7 +63,15 @@ TEXT_LURES: dict[str, re.Pattern] = {
     "reward": re.compile(r"nhan ?(thuong|qua|tien ?thuong)|trung ?thuong|qua ?tang ?mien ?phi|hoan ?tien"),
     "fee": re.compile(r"(thanh ?toan|nop|dong) ?phi"),
     "deadline": re.compile(r"trong ?vong ?\d+ ?(gio|phut)|het ?han ?(trong|sau)|truoc ?\d+ ?gio"),
+    # Pushing an app install from outside the stores: the fake VNeID / tax / EVN app scams.
+    "apk": re.compile(r"\b(mod ?)?apk\b|download ?for ?android|tai ?(file ?)?apk|cai ?dat ?(file ?)?apk"),
 }
+
+_APK_URL = re.compile(r"\.apk(?:[?#]|$)", re.I)
+
+
+def is_apk_url(url: str) -> bool:
+    return bool(_APK_URL.search(url or ""))
 
 
 def describe(f: dict) -> str:
@@ -97,7 +105,8 @@ def text_signals(text: str) -> tuple[list[str], list[str]]:
     return asks, lures
 
 
-def summarise(*, fields: list[dict], text: str, form_actions: list[str]) -> dict:
+def summarise(*, fields: list[dict], text: str, form_actions: list[str], links: list[str] = (),
+              apk_requests: int = 0) -> dict:
     """Everything the rules need, from what the page showed."""
     field_cats = classify_fields(fields)
     asks, lures = text_signals(text)
@@ -112,4 +121,8 @@ def summarise(*, fields: list[dict], text: str, form_actions: list[str]) -> dict
         "sensitive": [c for c in cats if c in SECRETS + PERSONAL + LOGIN],
         "num_inputs": typable,
         "form_actions": sorted({a for a in form_actions if a})[:10],
+        # .apk files linked from the page, plus any the page tried to fetch by itself (blocked, never downloaded)
+        "apk_links": sum(1 for u in links if is_apk_url(u)) + apk_requests,
+        # A real .apk link or download. Text that merely talks about APKs is only the "apk" lure above.
+        "offers_apk": bool(apk_requests or any(is_apk_url(u) for u in links)),
     }

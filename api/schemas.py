@@ -65,6 +65,8 @@ class PageFacts(BaseModel):
     form_domains: list[str] = []             # registrable domains the forms submit to
     js_signals: list[str] = []
     dialogs: int = 0
+    offers_apk: bool = False                 # links to / pushes an Android .apk install from outside the stores
+    apk_links: int = 0
     render_error: str | None = None
 
 

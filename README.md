@@ -102,7 +102,7 @@ text / link / image ─▶ ingest (QR decode · local Vietnamese OCR or vision L
 | Family | Rules |
 |---|---|
 | URL | `BLOCKLISTED`, `NEW_DOMAIN`, `BRAND_IN_SUBDOMAIN`, `BRAND_LOOKALIKE`, `HOMOGLYPH_DOMAIN`, `SUSPICIOUS_TLD` |
-| URL · page | `PAGE_ASKS_PAYMENT_SECRETS`, `PAGE_BRAND_MISMATCH`, `PAGE_ASKS_PERSONAL_INFO`, `PAGE_ASKS_PASSWORD`, `PAGE_FORM_POSTS_OFFSITE`, `PAGE_REDIRECT_OFFSITE`, `PAGE_JS_TRICKS` (see [Page inspection](#page-inspection)) |
+| URL · page | `PAGE_ASKS_PAYMENT_SECRETS`, `PAGE_BRAND_MISMATCH`, `PAGE_OFFERS_APK`, `PAGE_ASKS_PERSONAL_INFO`, `PAGE_ASKS_PASSWORD`, `PAGE_FORM_POSTS_OFFSITE`, `PAGE_REDIRECT_OFFSITE`, `PAGE_JS_TRICKS` (see [Page inspection](#page-inspection)) |
 | Claim | `OTP_IN_CHAT`, `FEE_TO_RECEIVE`, `REWARD_LINK`, `SENSITIVE_REQUEST`, `URGENT_PRESSURE` |
 | **Cross** | `ORG_DOMAIN_MISMATCH`, `CREDENTIALS_ON_EXTERNAL`, `URGENT_UNKNOWN_LINK` (no org named, but urgency + a link nobody in the registry owns), `OFFICIAL_DOMAIN_MATCH` (negative weight) |
 
@@ -140,7 +140,8 @@ Only derived signals leave the sandbox ([`sandbox/scan.py`](sandbox/scan.py)); t
 | Rule | Fires when the page (on a domain no registered organisation owns) … | Weight |
 |---|---|---|
 | `PAGE_ASKS_PAYMENT_SECRETS` | asks for an OTP, card number, CVV or PIN — **danger on its own** | 0.7 |
-| `PAGE_BRAND_MISMATCH` | presents itself as a registered organisation (title, headings, logo) *and* asks for sensitive data | 0.5 |
+| `PAGE_BRAND_MISMATCH` | presents itself as a registered organisation (title, headings, logo) *and* asks for sensitive data or pushes an APK | 0.5 |
+| `PAGE_OFFERS_APK` | links to (or starts downloading) an Android `.apk` file outside the app stores, the route of fake VNeID/tax/bank apps | 0.45 |
 | `PAGE_ASKS_PERSONAL_INFO` | asks for a CCCD/CMND number, date of birth, bank account or card expiry | 0.35 |
 | `PAGE_ASKS_PASSWORD` | has a password field | 0.25 |
 | `PAGE_FORM_POSTS_OFFSITE` | sends what you type to a different domain | 0.2 |
@@ -149,6 +150,10 @@ Only derived signals leave the sandbox ([`sandbox/scan.py`](sandbox/scan.py)); t
 
 - **Page evidence only ever adds risk.** Scam sites often show servers a blank or harmless page, so a page that could not be opened
   or showed nothing is reported under `unverified` ("chưa mở thử được trang …"), never counted as safe.
+- First live test (OpenPhish feed, 2026-12): `spotifypremiumm.com.in` loaded fine in render mode but scored 0. It was not a
+  password/card page but a "Spotify Premium MOD APK" download page with only an email box. That led to `PAGE_OFFERS_APK` and to
+  `PAGE_BRAND_MISMATCH` counting an APK push; a replay of that page's signals is a regression test. A page that only *talks* about
+  APKs, without a brand or a download link, is not flagged.
 - Pages on a domain an organisation in the registry owns are never flagged (the real bank login has a password box too), and links
   already on the blocklist are not opened at all (the verdict is decided; a visit would only tell the scammer the link is live).
 - **The weights are hand-set, not tuned, and there are no numbers for them.** The offline eval cannot open pages: most PhishVN
@@ -172,7 +177,7 @@ Bạn có một thông báo mới, xem tại http://thong-bao.localtest.me:8099/
 ```
 
 `*.localtest.me` is public DNS that points at 127.0.0.1. Expected: **danger**, with evidence that the page asks for card number and
-OTP and pretends to be MoMo. `/bank-login`, `/iframe` and `/go` are other scam pages; `/shop` is an ordinary page and should stay
+OTP and pretends to be MoMo. `/bank-login`, `/iframe`, `/go` and `/apk` are other scam pages; `/shop` is an ordinary page and should stay
 clean. `--demo` sets `SANDBOX_ALLOW_PRIVATE=1` so the sandbox may reach 127.0.0.1. **Never set that anywhere else.**
 
 ## Run locally

@@ -123,6 +123,7 @@ def _page_facts(d: dict) -> PageFacts:
         text_lures=d.get("text_lures", []), sensitive=d.get("sensitive", []), num_inputs=d.get("num_inputs", 0),
         form_domains=list(dict.fromkeys(_reg(h) for h in d.get("form_actions", []) if h)),
         js_signals=d.get("js_signals", []), dialogs=d.get("dialogs", 0), render_error=d.get("render_error"),
+        offers_apk=bool(d.get("offers_apk")), apk_links=d.get("apk_links", 0),
     )
 
 
@@ -144,7 +145,9 @@ async def sandbox_fetch(u: UrlFacts) -> tuple[dict | None, str | None]:
     except httpx.HTTPError as e:
         return None, f"error: {type(e).__name__}"
     if r.status_code == 422:
-        return None, "refused"
+        # The sandbox says why: a dead domain (very common for phishing) is not a blocked internal address.
+        detail = str((r.json() if r.headers.get("content-type", "").startswith("application/json") else {}).get("detail", ""))
+        return None, ("dns" if "dns" in detail else "port" if "port" in detail else "refused")
     if r.status_code != 200:
         return None, f"site error ({r.status_code})"
     data = r.json()
@@ -208,6 +211,8 @@ async def run(ctx: CheckContext, use_live: bool = True) -> None:
             # servers a blank or harmless page. These notes keep that visible.
             if u.page is None:
                 why = {"off": "chưa bật môi trường cô lập", "unreachable": "môi trường cô lập không phản hồi",
+                       "dns": "tên miền không còn tồn tại hoặc không phân giải được",
+                       "port": "cổng kết nối không được phép",
                        "refused": "địa chỉ bị chặn vì trỏ vào mạng nội bộ"}.get(u.page_error or "", "trang không tải được")
                 ctx.unverified.append(f"chưa mở thử được trang {u.registrable_domain} ({why})")
             elif u.page.mode == "static":

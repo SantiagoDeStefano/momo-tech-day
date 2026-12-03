@@ -98,18 +98,32 @@ def r_page_asks_password(ctx, w):
 def r_page_brand_mismatch(ctx, w):
     """The page presents itself as a registered organisation but lives on a domain that organisation doesn't own.
 
-    Only with a request for sensitive data: a news article that names a bank in its headline is not a fake bank.
+    Only when the page also asks for sensitive data or pushes an app install: a news article that names a bank
+    in its headline is not a fake bank.
     """
     reg = get_registry()
     for u, p, d in _pages(ctx):
-        if not p.sensitive:
+        apk = p.offers_apk or "apk" in p.text_lures
+        if not (p.sensitive or apk):
             continue
         org = reg.resolve_org(p.brand_text)
         if org:
+            wants = f"đòi nhập {_vi(p.sensitive)}" if p.sensitive else "mời tải bản ứng dụng Android (APK)"
             return [Finding(rule="PAGE_BRAND_MISMATCH", weight=w["PAGE_BRAND_MISMATCH"], evidence_type="page",
                             url=u.normalized,
-                            detail_vi=f"Trang {d} tự giới thiệu là {org.name} và đòi nhập {_vi(p.sensitive)}, "
+                            detail_vi=f"Trang {d} tự giới thiệu là {org.name} và {wants}, "
                                       f"nhưng không nằm trên tên miền chính thức của {org.name} ({_official_list(org.id)}).")]
+    return []
+
+
+def r_page_offers_apk(ctx, w):
+    """Installing an .apk from a web page is how the fake VNeID / tax / EVN / bank apps get on phones."""
+    for u, p, d in _pages(ctx):
+        if p.offers_apk:
+            how = "có đường tải file cài đặt Android (.apk)"
+            return [Finding(rule="PAGE_OFFERS_APK", weight=w["PAGE_OFFERS_APK"], evidence_type="page", url=u.normalized,
+                            detail_vi=f"Trang {d} {how} ngoài Google Play/App Store. App cài theo cách này có thể "
+                                      "chiếm quyền điện thoại, đọc tin nhắn OTP và lấy tài khoản ngân hàng.")]
     return []
 
 
@@ -364,7 +378,7 @@ URL_RULES: dict[str, Callable] = {
         "PAGE_ASKS_PAYMENT_SECRETS": r_page_asks_secrets, "PAGE_ASKS_PERSONAL_INFO": r_page_asks_personal,
         "PAGE_ASKS_PASSWORD": r_page_asks_password, "PAGE_BRAND_MISMATCH": r_page_brand_mismatch,
         "PAGE_FORM_POSTS_OFFSITE": r_page_form_offsite, "PAGE_REDIRECT_OFFSITE": r_page_redirect_offsite,
-        "PAGE_JS_TRICKS": r_page_js_tricks,
+        "PAGE_JS_TRICKS": r_page_js_tricks, "PAGE_OFFERS_APK": r_page_offers_apk,
     },
 }
 PAGE_RULES = frozenset(k for k in URL_RULES if k.startswith("PAGE_"))
