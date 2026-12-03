@@ -20,6 +20,8 @@ Key functionality:
 - **Campaign context.** Links to domains that share a naming pattern or lead to the same landing page as reported phishing.
 - **Safe output.** Flagged links are always shown defanged (`hxxps://example[.]top`) and never as clickable links.
 
+User guide (Vietnamese): [docs/HUONG_DAN_SU_DUNG.md](docs/HUONG_DAN_SU_DUNG.md).
+
 The product is a demo. It is not affiliated with or endorsed by MoMo. Full design: [docs/SPEC.md](docs/SPEC.md). Evaluation
 results, rule tables and limitations: [docs/DETAILS.md](docs/DETAILS.md).
 
