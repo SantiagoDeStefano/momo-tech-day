@@ -7,11 +7,12 @@ Rule families (used by the eval arms and ablations):
 """
 from __future__ import annotations
 
+import re
 from typing import Callable
 
 from ...registry import get_registry
 from ...schemas import CheckContext, Finding, UrlFacts
-from ...textnorm import defang
+from ...textnorm import defang, fold
 
 SUSPICIOUS_TLDS = {
     "top", "xyz", "online", "site", "icu", "club", "vip", "shop", "live", "info", "cc", "buzz", "store",
@@ -138,6 +139,23 @@ def r_page_impersonates(ctx, w):
                         detail_vi=f"Trang {d} tự đặt tên là {org.name} và có ô cho người dùng nhập, nhưng không nằm "
                                   f"trên tên miền chính thức của {org.name} ({_official_list(org.id)}). Trang giả thường "
                                   "hỏi số điện thoại trước, rồi đòi mã OTP ở bước sau.")]
+    return []
+
+
+# The host itself has already taken the page down as phishing and shows its own warning instead:
+# Cloudflare "Suspected Phishing", Google/Chrome "Deceptive site ahead", similar takedown notices.
+# Only on an error status, so an article or a security blog titled "phishing" never counts.
+_HOST_FLAGGED = re.compile(r"suspected phishing|deceptive site|phishing (site|warning|page)|reported (as|for) phishing"
+                           r"|flagged (as|for) phishing|trang (web )?lua dao")
+
+
+def r_page_host_flagged(ctx, w):
+    for u, p, d in _pages(ctx):
+        if p.status and p.status >= 400 and _HOST_FLAGGED.search(fold(f"{p.title} {p.brand_text}")):
+            return [Finding(rule="PAGE_HOST_FLAGGED", weight=w["PAGE_HOST_FLAGGED"], evidence_type="page",
+                            url=u.normalized,
+                            detail_vi=f"Khi mở thử, nhà cung cấp hạ tầng đã chặn trang {d} và hiện cảnh báo "
+                                      f"“{p.title[:80]}”: trang này đã bị báo cáo là trang lừa đảo.")]
     return []
 
 
@@ -431,7 +449,7 @@ URL_RULES: dict[str, Callable] = {
         "PAGE_ASKS_PASSWORD": r_page_asks_password, "PAGE_BRAND_MISMATCH": r_page_brand_mismatch,
         "PAGE_FORM_POSTS_OFFSITE": r_page_form_offsite, "PAGE_REDIRECT_OFFSITE": r_page_redirect_offsite,
         "PAGE_JS_TRICKS": r_page_js_tricks, "PAGE_OFFERS_APK": r_page_offers_apk,
-        "PAGE_IMPERSONATES": r_page_impersonates,
+        "PAGE_IMPERSONATES": r_page_impersonates, "PAGE_HOST_FLAGGED": r_page_host_flagged,
     },
 }
 PAGE_RULES = frozenset(k for k in URL_RULES if k.startswith("PAGE_"))

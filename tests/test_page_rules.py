@@ -245,3 +245,15 @@ def test_bare_link_to_step_one_kit_on_free_host_is_danger():
     score = min(1.0, sum(f.weight for f in ctx.mismatch_findings))
     v = verdict.assemble(ctx, score)
     assert v.risk_level == "danger" and "MoMo" in v.verification_step
+
+
+def test_host_phishing_warning_page_is_danger():
+    """Seen live: a random-named pages.dev site answered 403 "Suspected Phishing | Cloudflare"."""
+    f = _fired(_ctx(page=_page(status=403, title="Suspected Phishing | Cloudflare",
+                               brand_text="Suspected Phishing | Cloudflare | Suspected Phishing")))
+    assert f["PAGE_HOST_FLAGGED"].weight >= load_yaml("thresholds.yaml")["danger"]
+
+
+def test_article_about_phishing_is_not_a_host_warning():
+    f = _fired(_ctx(page=_page(status=200, title="Suspected phishing: how to spot a deceptive site")))
+    assert "PAGE_HOST_FLAGGED" not in f
