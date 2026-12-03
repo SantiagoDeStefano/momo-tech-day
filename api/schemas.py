@@ -45,6 +45,16 @@ class UrlFacts(BaseModel):
     fetch_title: str | None = None
 
 
+class ScreenshotQuote(BaseModel):
+    image_index: int = Field(ge=1, le=6)
+    quote: str = Field(min_length=8, max_length=240)
+
+
+class ConversationEvidence(BaseModel):
+    promise: ScreenshotQuote
+    payment: ScreenshotQuote
+
+
 class Claims(BaseModel):
     claimed_org: str | None = None           # as written in the message
     claimed_org_id: str | None = None        # registry id, if resolvable
@@ -53,6 +63,7 @@ class Claims(BaseModel):
     urgency: Urgency = "low"
     reward_language: bool = False
     source: Literal["llm", "heuristic", "none"] = "none"
+    conversation_evidence: ConversationEvidence | None = Field(default=None, exclude=True)
 
 
 class Finding(BaseModel):
@@ -86,6 +97,8 @@ class CommunityReport(BaseModel):
 
 class CheckContext(BaseModel):
     message_text: str | None = None
+    typed_text: str | None = None
+    image_texts: dict[int, str] = {}
     qr_payloads: list[str] = []
     qr_transfers: list[QrTransfer] = []
     image_count: int = 0
@@ -95,6 +108,8 @@ class CheckContext(BaseModel):
     campaign_matches: list[CampaignMatch] = []
     community_reports: list[CommunityReport] = []
     claims: Claims = Claims()
+    fee_signal_in_one_input: bool = False
+    conversation_evidence: ConversationEvidence | None = None
     mismatch_findings: list[Finding] = []
     unverified: list[str] = []
     judge_text: str | None = None
@@ -119,5 +134,6 @@ class Verdict(BaseModel):
     campaign_sources: list[str] = []
     campaign_matches: list[CampaignMatch] = []
     community_reports: list[CommunityReport] = []
+    conversation_evidence: ConversationEvidence | None = None
     claims: Claims | None = None
     findings: list[Finding] = []

@@ -102,7 +102,9 @@ def r_otp_in_chat(ctx, w):
 
 def r_fee_to_receive(ctx, w):
     c = ctx.claims
-    if c.reward_language and c.requested_action in ("pay_fee", "transfer_money"):
+    if not ctx.conversation_evidence and len(ctx.image_texts) >= 2 and not ctx.fee_signal_in_one_input:
+        return []
+    if ctx.conversation_evidence or (c.reward_language and c.requested_action in ("pay_fee", "transfer_money")):
         return [Finding(rule="FEE_TO_RECEIVE", weight=w["FEE_TO_RECEIVE"],
                         detail_vi="Tin nhắn hứa trao thưởng/hoàn tiền nhưng lại đòi bạn trả phí hoặc chuyển tiền trước.")]
     return []
