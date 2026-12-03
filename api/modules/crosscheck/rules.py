@@ -110,10 +110,18 @@ def r_fee_to_receive(ctx, w):
 
 def r_reward_link(ctx, w):
     c = ctx.claims
-    if c.reward_language and ctx.urls and not any(f.rule == "FEE_TO_RECEIVE" for f in ctx.mismatch_findings):
-        return [Finding(rule="REWARD_LINK", weight=w["REWARD_LINK"],
-                        detail_vi="Tin nhắn dụ bằng quà/thưởng/khoản vay/việc nhẹ lương cao kèm đường link.")]
-    return []
+    if not c.reward_language or not ctx.urls or any(f.rule == "FEE_TO_RECEIVE" for f in ctx.mismatch_findings):
+        return []
+    # An ordinary voucher from a listed partner or a matching branded short link
+    # does not become a scam signal by itself. Other URLs and sensitive requests still count.
+    supported_offers = {f.url for f in ctx.mismatch_findings
+                        if f.rule == "PARTNER_DOMAIN" or (f.rule == "KNOWN_SHORT_LINK" and c.requested_action == "none")}
+    org = get_registry().by_id.get(c.claimed_org_id)
+    app_downloads = org.app_download_urls if org and c.requested_action == "install_app" else ()
+    if all(u.normalized in supported_offers or u.normalized.rstrip("/") in app_downloads for u in ctx.urls):
+        return []
+    return [Finding(rule="REWARD_LINK", weight=w["REWARD_LINK"],
+                    detail_vi="Tin nhắn dụ bằng quà/thưởng/khoản vay/việc nhẹ lương cao kèm đường link.")]
 
 
 _ACTION_VI = {
@@ -153,15 +161,24 @@ def _claimed_url_pairs(ctx):
 
 def r_org_domain_mismatch(ctx, w):
     c = ctx.claims
+    reg = get_registry()
     out = []
     for u in _claimed_url_pairs(ctx):
         if u.official_match is False:
-            owner = get_registry().by_id.get(u.official_owner) if u.official_owner else None
+            claimed = reg.by_id[c.claimed_org_id]
+            owner = reg.by_id.get(u.official_owner)
+            if (owner and owner.id in claimed.partners and c.requested_action in ("none", "install_app")
+                    and reg.mentions(owner.id, ctx.message_text or "")):
+                out.append(Finding(rule="PARTNER_DOMAIN", weight=0, evidence_type="trust", url=u.normalized,
+                                   detail_vi=f"{_d(u)} thuộc {owner.name}, đối tác đã công bố hợp tác với {claimed.name}. "
+                                             "Tin nhắn có nhắc cả hai bên."))
+                ctx.unverified.append("chưa xác minh chương trình ưu đãi trong tin nhắn")
+                continue
             tail = f" (đây là tên miền của {owner.name})" if owner else ""
             out.append(Finding(rule="ORG_DOMAIN_MISMATCH", weight=w["ORG_DOMAIN_MISMATCH"], evidence_type="domain_mismatch",
                                url=u.normalized,
                                detail_vi=f"Tin nhắn tự xưng là {c.claimed_org} nhưng đường link dẫn tới {_d(u)}{tail}, "
-                                         f"không phải tên miền chính thức của {get_registry().by_id[c.claimed_org_id].name} ({_official_list(c.claimed_org_id)})."))
+                                         f"không phải tên miền chính thức của {claimed.name} ({_official_list(c.claimed_org_id)})."))
     return out
 
 
@@ -170,12 +187,17 @@ def r_credentials_on_external(ctx, w):
     if c.requested_action not in ("login", "provide_card", "provide_otp"):
         return []
     out = []
+    reg = get_registry()
     for u in ctx.urls:
-        legit = u.official_owner is not None and (c.claimed_org_id is None or u.official_match is not False)
+        owner = reg.by_id.get(u.official_owner)
+        short_link = owner is not None and u.host in owner.short_link_hosts
+        legit = owner is not None and not short_link and (c.claimed_org_id is None or u.official_match is not False)
         if not legit:
+            reason = ("link rút gọn chưa xác minh được trang đích" if short_link
+                      else "trang chưa xác minh là nơi phù hợp để cung cấp thông tin")
             out.append(Finding(rule="CREDENTIALS_ON_EXTERNAL", weight=w["CREDENTIALS_ON_EXTERNAL"], url=u.normalized,
                                evidence_type="domain_mismatch",
-                               detail_vi=f"Bạn bị yêu cầu {_ACTION_VI[c.requested_action]} trên {_d(u)} — một trang không thuộc tổ chức chính thức nào trong danh bạ."))
+                               detail_vi=f"Bạn bị yêu cầu {_ACTION_VI[c.requested_action]} qua {_d(u)}, {reason}."))
             break
     return out
 
@@ -201,11 +223,21 @@ def r_official_match(ctx, w):
     c = ctx.claims
     if not c.claimed_org_id or not ctx.urls:
         return []
-    if all(u.official_match for u in ctx.urls):
-        org = get_registry().by_id[c.claimed_org_id]
+    org = get_registry().by_id[c.claimed_org_id]
+    if all(u.official_match and u.host not in org.short_link_hosts for u in ctx.urls):
         return [Finding(rule="OFFICIAL_DOMAIN_MATCH", weight=w["OFFICIAL_DOMAIN_MATCH"], evidence_type="trust",
                         detail_vi=f"Mọi đường link đều thuộc tên miền chính thức của {org.name}.")]
     return []
+
+
+def r_known_short_link(ctx, w):
+    org = get_registry().by_id.get(ctx.claims.claimed_org_id)
+    if org is None:
+        return []
+    return [Finding(rule="KNOWN_SHORT_LINK", weight=w["KNOWN_SHORT_LINK"], url=u.normalized,
+                    detail_vi=f"{defang(u.host)} là tên miền rút gọn được {org.name} sử dụng. "
+                              "Chưa xác minh trang đích sau chuyển hướng.")
+            for u in ctx.urls if u.host in org.short_link_hosts]
 
 
 URL_RULES: dict[str, Callable] = {
@@ -220,6 +252,7 @@ CLAIM_RULES: dict[str, Callable] = {
 CROSS_RULES: dict[str, Callable] = {
     "ORG_DOMAIN_MISMATCH": r_org_domain_mismatch, "CREDENTIALS_ON_EXTERNAL": r_credentials_on_external,
     "URGENT_UNKNOWN_LINK": r_urgent_unknown_link, "OFFICIAL_DOMAIN_MATCH": r_official_match,
+    "KNOWN_SHORT_LINK": r_known_short_link,
 }
 ALL_RULES = {**URL_RULES, **CLAIM_RULES, **CROSS_RULES}
 

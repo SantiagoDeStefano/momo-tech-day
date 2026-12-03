@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import math
 import os
+import re
 import shutil
 import subprocess
 from typing import Protocol
@@ -32,7 +34,7 @@ class TesseractOCR:
     def _recognize(self, img: np.ndarray) -> str:
         gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
         h, w = gray.shape
-        scale = min(4.0, 2000 / max(h, w), max(1.0, 600 / w))
+        scale = min(4, 2000 / max(h, w), max(1, math.ceil(520 / w)))
         if scale != 1.0:
             gray = cv2.resize(gray, (max(1, int(w * scale)), max(1, int(h * scale))),
                               interpolation=cv2.INTER_CUBIC if scale > 1 else cv2.INTER_AREA)
@@ -46,7 +48,8 @@ class TesseractOCR:
             input=png.tobytes(), capture_output=True, timeout=8, check=True,
             env={**os.environ, "OMP_THREAD_LIMIT": "1"},
         )
-        return result.stdout.decode("utf-8").strip()
+        text = result.stdout.decode("utf-8").strip()
+        return re.sub(r"(https?://)[ \t]*\r?\n\s*(?=[\w-]+(?:\.[\w-]+)+)", r"\1", text, flags=re.I)
 
     async def read(self, img: np.ndarray) -> str:
         return await asyncio.to_thread(self._recognize, img)

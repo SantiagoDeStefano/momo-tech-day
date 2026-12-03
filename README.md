@@ -109,10 +109,14 @@ text / link / image ─▶ ingest (QR decode · local Vietnamese OCR or vision L
 - Flagged URLs are always defanged (`hxxps://ghn-vn[.]top`) and never rendered as links.
 - A text that is only a link (no words) has no claim to cross-check, so it is treated like a bare link or QR: the verdict is
   `insufficient` with a follow-up question, unless the URL alone is clearly malicious (then `danger`).
-- Core asset: [`api/config/official_domains.json`](api/config/official_domains.json), a hand-curated registry of 77 Vietnamese
+- Core asset: [`api/config/official_domains.json`](api/config/official_domains.json), a hand-curated registry of 78 Vietnamese
   banks, e-wallets, shippers, shops, telcos and government bodies (plus `*.gov.vn`). **Verify entries before production use.**
   As of 2026-11-23 only MoMo, VIB, Techcombank, VNPost and SCB were cross-checked against pages published by those organisations
   (SCB was added after its own warning, VnExpress 22/8/2022, listed look-alike domains such as `scb.vn-eg.top`; the real one is `scb.com.vn`).
+- The registry recognizes Green SM as a MobiFone partner for co-branded offers. It recognizes the CellphoneS short-link domain
+  while leaving the redirect destination unverified. [Green SM partnership announcement](https://www.greensm.com/vn-vi/news/mobifone-va-xanh-sm-ky-ket-hop-tac-chien-luoc-thuc-day-he-sinh-thai-so-va-dich-vu-di-chuyen-thong-minh) ·
+  [CellphoneS use of cps.onl](https://cellphones.com.vn/uu-dai-sinh-vien-hoc-sinh/laptop)
+- MobiFone also publishes `mobifonemoney.vn` as the official website for its MobiFone Money service, including its app download page. [MobiFone Money service page](https://www.mobifone.vn/dich-vu-di-dong/dich-vu/mobifone-money-MobiFone%20Money) · [App download page](https://mobifonemoney.vn/tai-ve)
 - Weights, thresholds and verification steps live in `api/config/*.yaml`. `eval/tune.py` rewrites the weights from dev only.
 
 ## Run locally

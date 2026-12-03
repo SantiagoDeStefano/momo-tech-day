@@ -45,6 +45,8 @@ def _verification_step(ctx: CheckContext, level: str) -> str:
 
 def assemble(ctx: CheckContext, score: float) -> Verdict:
     reg = get_registry()
+    short_links = {f.url: f.weight for f in ctx.mismatch_findings if f.rule == "KNOWN_SHORT_LINK"}
+    score = max(score, max(short_links.values(), default=0.0))
     nothing = not ctx.message_text and not ctx.urls and not ctx.qr_transfers
     level = level_for(score)
     follow = None
@@ -73,7 +75,7 @@ def assemble(ctx: CheckContext, score: float) -> Verdict:
 
     defanged = []
     for u in ctx.urls:
-        if u.official_owner is None:
+        if u.official_owner is None or u.normalized in short_links:
             defanged.append(defang(u.normalized))
             # make sure no live link leaks through any text field
             unverified = [s.replace(u.registrable_domain, defang(u.registrable_domain)) if "[.]" not in s else s for s in unverified]

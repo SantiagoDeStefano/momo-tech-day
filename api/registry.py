@@ -19,9 +19,12 @@ class Org:
     domains: list[str]
     suffixes: list[str] = field(default_factory=list)
     tokens: list[str] = field(default_factory=list)
+    partners: list[str] = field(default_factory=list)
+    short_link_hosts: list[str] = field(default_factory=list)
+    app_download_urls: list[str] = field(default_factory=list)
 
     def owns(self, host: str, registrable: str) -> bool:
-        if registrable in self.domains:
+        if registrable in self.domains or host in self.short_link_hosts:
             return True
         return any(host == s or host.endswith("." + s) for s in self.suffixes)
 
@@ -58,6 +61,10 @@ class Registry:
         return False
 
     # ---- message side ----------------------------------------------------
+    def mentions(self, org_id: str, text: str) -> bool:
+        folded = fold(text)
+        return any(oid == org_id and pattern.search(folded) for pattern, oid, _ in self._alias)
+
     def resolve_org(self, text: str | None) -> Org | None:
         """Map a free-text org name (from a message or the LLM) to a registry org."""
         if not text:

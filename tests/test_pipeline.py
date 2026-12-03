@@ -74,6 +74,43 @@ def test_sender_resolution_prefers_first_mention():
     assert get_registry().resolve_org("Tín Nhiệm Mạng: tài khoản định danh điện tử cần cập nhật").id == "tinnhiemmang"
 
 
+def test_mobifone_offers_on_green_sm_domain_are_partner_links():
+    result = run("MobiFone và Green SM: Nhận quà tặng chuyến đi, tải app tại https://vn.greensm.com/uu-dai")
+    assert result.risk_level == "likely_safe"
+    rules = {f.rule for f in result.findings}
+    assert "PARTNER_DOMAIN" in rules
+    assert "ORG_DOMAIN_MISMATCH" not in rules
+
+    assert "ORG_DOMAIN_MISMATCH" in {f.rule for f in run(
+        "MobiFone: Tải app tại https://vn.greensm.com/uu-dai").findings}
+    assert "ORG_DOMAIN_MISMATCH" in {f.rule for f in run(
+        "MobiFone và Green SM: Nhập thông tin thẻ tại https://vn.greensm.com/uu-dai").findings}
+
+
+def test_mobifone_money_official_domain_and_lookalike():
+    sms = "MobiFone Money: Có cơ hội trúng thưởng Vietlott. Tải app tại https://{host}/tai-ve"
+    official = run(sms.format(host="mobifonemoney.vn"))
+    assert official.risk_level == "likely_safe"
+    assert "OFFICIAL_DOMAIN_MATCH" in {f.rule for f in official.findings}
+    assert "ORG_DOMAIN_MISMATCH" not in {f.rule for f in official.findings}
+    assert "REWARD_LINK" not in {f.rule for f in official.findings}
+
+    lookalike = run(sms.format(host="mobifonemoney-uu-dai.xyz"))
+    assert lookalike.risk_level == "danger"
+    assert "ORG_DOMAIN_MISMATCH" in {f.rule for f in lookalike.findings}
+
+
+def test_cellphones_short_link_considers_the_unverified_destination():
+    result = run("CellphoneS: Tham gia khảo sát nhận voucher tại https://go.cps.onl/demo")
+    assert result.risk_level == "caution"
+    assert {f.rule for f in result.findings} == {"KNOWN_SHORT_LINK"}
+    assert result.defanged_urls == ["hxxps://go[.]cps[.]onl/demo"]
+
+    result = run("CellphoneS: Nhập thông tin thẻ để nhận quà tại https://go.cps.onl/demo")
+    assert "CREDENTIALS_ON_EXTERNAL" in {f.rule for f in result.findings}
+    assert result.risk_level == "danger"
+
+
 def test_lookalike_scam_is_danger_with_grounded_evidence():
     v = run("[Giao Hàng Nhanh] Đơn hàng bị giữ, thanh toán phí giao lại 15.000đ tại ghn-vn.top/pay trong 24h")
     assert v.risk_level == "danger"

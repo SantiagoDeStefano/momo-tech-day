@@ -13,5 +13,6 @@ REWARD_LINK: "Quà tặng, khoản vay hay việc làm \"dễ ăn\" qua link l�
 URGENT_PRESSURE: "Kẻ gian hay tạo áp lực thời gian. Hãy dừng lại và xác minh qua kênh chính thức trước khi làm gì."
 SUSPICIOUS_TLD: "Đuôi tên miền này thường bị lợi dụng. Kiểm tra lại qua app chính thức trước khi bấm."
 OFFICIAL_DOMAIN_MATCH: "Đường link khớp tên miền chính thức của {org}. Vẫn nên mở thẳng app {org} để thao tác thay vì bấm link."
+KNOWN_SHORT_LINK: "Mở app hoặc website chính thức của {org} để kiểm tra lời mời trước khi làm theo link rút gọn."
 _default: "Nếu còn nghi ngờ, hãy tự mở app chính thức hoặc gọi tổng đài chính thức để kiểm tra, đừng làm theo hướng dẫn trong tin nhắn."
 _insufficient: "Gửi thêm nội dung tin nhắn đi kèm để kiểm tra chính xác hơn."
