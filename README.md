@@ -125,6 +125,9 @@ python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements-dev.txt
 ```
 
+The built UI (`web/dist`) is committed, so this step is only needed after changing the UI —
+and only this step needs Node:
+
 ```bash
 (cd web && npm ci && npm run build)
 ```

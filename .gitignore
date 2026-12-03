@@ -4,7 +4,6 @@ __pycache__/
 .pytest_cache/
 .data/
 node_modules/
-web/dist/
 eval/datasets/raw/
 .env
 # Byte-compiled / optimized / DLL files
@@ -231,3 +230,7 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 tests/.tmpdata/
+# web/dist is intentionally NOT ignored: it is committed so the app can be run and
+# demoed without Node installed. Rebuild with (cd web && npm run build) after UI changes.
+!web/dist/
+!web/dist/**
