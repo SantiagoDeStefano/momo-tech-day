@@ -102,6 +102,9 @@ curl -s localhost:8000/v1/check -H 'content-type: application/json' \
 
 ### Configuration (env vars)
 
+Copy [`.env.example`](.env.example) to `.env` and fill it in; the app reads that file at startup
+(real environment variables win over it, so a container deploy can ignore it). `.env` is gitignored.
+
 | Var | Purpose |
 |---|---|
 | `AWS_BEARER_TOKEN_BEDROCK` + `AWS_REGION` | Claude in Amazon Bedrock (Bedrock API key). Or use the standard AWS credential chain. |

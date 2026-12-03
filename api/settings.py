@@ -13,6 +13,29 @@ PROMPTS_DIR = ROOT / "prompts"
 DATA_DIR = Path(os.getenv("PC_DATA_DIR", ROOT.parent / ".data"))
 
 
+def _load_dotenv(path: Path) -> None:
+    """Minimal .env reader: KEY=value per line, # comments, optional quotes.
+
+    Real environment variables always win, so a deploy that sets them needs no file.
+    Deliberately not python-dotenv: one less dependency, and no shell export needed.
+    """
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return
+    for line in text.splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, _, v = line.partition("=")
+        k, v = k.strip(), v.strip().strip("'\"")
+        if k and k not in os.environ:
+            os.environ[k] = v
+
+
+_load_dotenv(Path(os.getenv("PC_ENV_FILE", ROOT.parent / ".env")))
+
+
 class Settings:
     # LLM: "bedrock" (Claude in Amazon Bedrock), "anthropic" (Claude API), "off" (heuristics only)
     llm_provider = os.getenv("LLM_PROVIDER", "auto")
