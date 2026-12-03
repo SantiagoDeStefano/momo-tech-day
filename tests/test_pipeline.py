@@ -304,3 +304,28 @@ def test_eval_link_only_config_sends_just_the_link():
     r = {"message_text": "Vietcombank: xác thực tại vcb-x.top", "url": "vcb-x.top", "input_mode": "link", "qr_image_path": None}
     assert to_inputs(r, link_only=True) == [{"type": "text", "value": "vcb-x.top"}]
     assert to_inputs(r)[0]["value"] == r["message_text"]
+
+
+# ---------------------------------------------------------------- off-topic input / prompt injection
+@pytest.mark.parametrize("text", ["how to code a snake game in python?", "Viết giúp mình hàm sắp xếp mảng bằng Java",
+                                  "thời tiết hôm nay thế nào"])
+def test_off_topic_question_is_not_answered_and_not_called_safe(text):
+    v = run(text)
+    assert v.risk_level == "insufficient" and "chỉ kiểm tra" in v.follow_up_question
+
+
+def test_a_real_message_with_a_request_is_still_checked():
+    v = run("Vietcombank: Quý khách vui lòng cung cấp mã OTP để hoàn tất xác thực.")
+    assert v.risk_level in ("caution", "danger")
+
+
+@pytest.mark.parametrize("bad", ["```python\nprint('hi')\n```", "def f(): return 1", "Here is the code: import os",
+                                 "Sure! The answer is 42.", "x" * 400])
+def test_judge_summary_that_is_not_a_short_vietnamese_sentence_is_dropped(bad):
+    from api.modules.crosscheck.judge import _plain_summary
+    assert not _plain_summary(bad)
+
+
+def test_judge_summary_normal_sentence_is_kept():
+    from api.modules.crosscheck.judge import _plain_summary
+    assert _plain_summary("Tin nhắn tự xưng là MoMo nhưng đường link dẫn tới momo-hoantien[.]top, không phải momo.vn.")
