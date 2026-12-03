@@ -161,16 +161,19 @@ def decode_qr(img: np.ndarray) -> list[tuple[str, np.ndarray]]:
 # ---------------------------------------------------------------- main
 async def run(ctx: CheckContext, inputs: list[dict], *, use_ocr: bool = True, use_llm: bool = True) -> None:
     texts: list[str] = []
+    typed_texts: list[str] = []
     for item in inputs:
         t, v = item["type"], item["value"]
         if t == "text":
             texts.append(v)
+            typed_texts.append(v)
         elif t == "url":
             u = normalize_url(v, "url")
             if u:
                 ctx.urls.append(u)
             else:
                 texts.append(v)
+                typed_texts.append(v)
         elif t == "image":
             ctx.image_count += 1
             try:
@@ -211,9 +214,11 @@ async def run(ctx: CheckContext, inputs: list[dict], *, use_ocr: bool = True, us
                     txt = result.text
                     if txt.strip():
                         texts.append(txt)
+                        ctx.image_texts[ctx.image_count] = txt
                         ctx.urls.extend(extract_urls(txt, "ocr"))
                     elif not qr_payloads and not result.uncertain_url:
                         ctx.unverified.append("chưa đọc được chữ trong ảnh")
+    ctx.typed_text = "\n".join(typed_texts).strip() or None
     if texts:
         ctx.message_text = "\n".join(texts).strip() or None
         for t in texts:
