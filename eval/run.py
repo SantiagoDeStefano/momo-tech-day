@@ -34,6 +34,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from api import orchestrator  # noqa: E402
+from api.clients.llm import get_llm  # noqa: E402
 from api.modules.crosscheck import judge  # noqa: E402
 from api.modules.crosscheck.rules import CLAIM_RULES, CROSS_RULES, URL_RULES  # noqa: E402
 from api.schemas import CheckContext  # noqa: E402
@@ -124,9 +125,13 @@ async def predict_all(recs, live: bool, use_llm: bool, message_llm: bool, conc: 
     sem = asyncio.Semaphore(conc)
     out = [None] * len(recs)
 
+    llm = get_llm() if use_llm else None
+    # Keep the frozen evaluation's QR inputs comparable to the original runs.
+    use_ocr = llm is not None and llm.supports_vision
+
     async def one(i, r):
         async with sem:
-            v = await orchestrator.run(to_inputs(r), live=live, use_llm=use_llm)
+            v = await orchestrator.run(to_inputs(r), live=live, use_llm=use_llm, use_ocr=use_ocr)
             msg_llm = None
             if message_llm:
                 msg_llm = await judge.message_only_score(CheckContext(message_text=r["message_text"]))

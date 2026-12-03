@@ -78,6 +78,7 @@ def normalize_url(raw: str, source: str = "text") -> UrlFacts | None:
         s = "http://" + s
     try:
         parts = urlsplit(s)
+        port = parts.port
     except ValueError:
         return None
     host, homo = _to_ascii_host(parts.hostname or "")
@@ -87,7 +88,7 @@ def normalize_url(raw: str, source: str = "text") -> UrlFacts | None:
     if not ext.suffix or not ext.domain:
         return None
     query = urlencode([(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True) if not _TRACKING.match(k)])
-    norm = urlunsplit((parts.scheme.lower(), host + (f":{parts.port}" if parts.port else ""), parts.path or "", query, ""))
+    norm = urlunsplit((parts.scheme.lower(), host + (f":{port}" if port else ""), parts.path or "", query, ""))
     return UrlFacts(
         raw=raw.strip(), normalized=norm, host=host,
         registrable_domain=f"{ext.domain}.{ext.suffix}", subdomain=ext.subdomain,
@@ -127,8 +128,7 @@ def _decode_image(b64: str) -> np.ndarray | None:
     return cv2.imdecode(arr, cv2.IMREAD_COLOR)
 
 
-def decode_qr(img: np.ndarray) -> list[str]:
-    found: list[str] = []
+def decode_qr(img: np.ndarray) -> list[tuple[str, np.ndarray]]:
     det = cv2.QRCodeDetector()
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
     variants = [img, gray]
@@ -137,26 +137,26 @@ def decode_qr(img: np.ndarray) -> list[str]:
         variants.append(cv2.resize(gray, None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC))
     variants.append(cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[1])
     for v in variants:
+        scale = np.array([v.shape[1] / w, v.shape[0] / h])
         try:
-            ok, texts, _, _ = det.detectAndDecodeMulti(v)
-            if ok:
-                found += [t for t in texts if t]
+            ok, texts, corners, _ = det.detectAndDecodeMulti(v)
+            if ok and corners is not None:
+                found = [(text, points / scale) for text, points in zip(texts, corners) if text]
+                if found:
+                    return found
         except cv2.error:
             pass
-        if not found:
-            try:
-                t, _, _ = det.detectAndDecode(v)
-                if t:
-                    found.append(t)
-            except cv2.error:
-                pass
-        if found:
-            break
-    return list(dict.fromkeys(found))
+        try:
+            text, corners, _ = det.detectAndDecode(v)
+            if text and corners is not None:
+                return [(text, corners.reshape(4, 2) / scale)]
+        except cv2.error:
+            pass
+    return []
 
 
 # ---------------------------------------------------------------- main
-async def run(ctx: CheckContext, inputs: list[dict], use_ocr: bool = True) -> None:
+async def run(ctx: CheckContext, inputs: list[dict], *, use_ocr: bool = True, use_llm: bool = True) -> None:
     texts: list[str] = []
     for item in inputs:
         t, v = item["type"], item["value"]
@@ -178,7 +178,9 @@ async def run(ctx: CheckContext, inputs: list[dict], use_ocr: bool = True) -> No
             if img is None:
                 ctx.unverified.append("không mở được ảnh đã gửi")
                 continue
-            for payload in decode_qr(img):
+            qr_codes = decode_qr(img)
+            qr_payloads = dict.fromkeys(payload for payload, _ in qr_codes)
+            for payload in qr_payloads:
                 ctx.qr_payloads.append(payload)
                 if payload.startswith("000201"):
                     tr = parse_vietqr(payload) if settings.vietqr_enabled else None
@@ -187,10 +189,16 @@ async def run(ctx: CheckContext, inputs: list[dict], use_ocr: bool = True) -> No
                 urls = extract_urls(payload, "qr")
                 ctx.urls.extend(urls)
             if use_ocr:
-                ocr = get_ocr_backend()
+                ocr = get_ocr_backend(use_llm=use_llm)
                 if ocr is None:
                     ctx.unverified.append("chưa đọc được chữ trong ảnh (OCR chưa được bật)")
                 else:
+                    if qr_codes:
+                        # The OCR engine can mistake QR modules for short words.
+                        # Keep the surrounding text but let only the QR decoder read the code itself.
+                        img = img.copy()
+                        for _, corners in qr_codes:
+                            cv2.fillConvexPoly(img, np.rint(corners).astype(np.int32), (255, 255, 255))
                     try:
                         txt = await ocr.read(img)
                     except Exception as e:  # noqa: BLE001
@@ -198,8 +206,9 @@ async def run(ctx: CheckContext, inputs: list[dict], use_ocr: bool = True) -> No
                         txt = ""
                     if txt.strip():
                         texts.append(txt)
-                        for u in extract_urls(txt, "ocr"):
-                            ctx.urls.append(u)
+                        ctx.urls.extend(extract_urls(txt, "ocr"))
+                    elif not qr_payloads:
+                        ctx.unverified.append("chưa đọc được chữ trong ảnh")
     if texts:
         ctx.message_text = "\n".join(texts).strip() or None
         for t in texts:

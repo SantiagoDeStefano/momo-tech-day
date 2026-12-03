@@ -1,13 +1,16 @@
 import asyncio
 import base64
 import io
+import subprocess
 
 import pytest
 import qrcode
 from fastapi.testclient import TestClient
+from PIL import Image
 
 from api import orchestrator
 from api.main import app
+from api.modules import ocr
 from api.modules.ingest import extract_urls
 from api.modules.vietqr import parse_vietqr
 from api.registry import get_registry
@@ -27,6 +30,26 @@ def qr_b64(data: str) -> str:
     buf = io.BytesIO()
     qrcode.make(data).save(buf, format="PNG")
     return base64.b64encode(buf.getvalue()).decode()
+
+
+def test_local_ocr_checks_sms_screenshot_without_llm(monkeypatch):
+    sms = "VNPost: Đơn hàng đang chờ giao. Xác nhận địa chỉ tại vnpost-giaohang.xyz"
+
+    def recognize(args, **kwargs):
+        assert args == ["tesseract", "stdin", "stdout", "-l", "vie+eng", "--psm", "11"]
+        assert kwargs["input"].startswith(b"\x89PNG")
+        return subprocess.CompletedProcess(args, 0, stdout=sms.encode("utf-8"))
+
+    monkeypatch.setattr(ocr.shutil, "which", lambda name: "tesseract")
+    monkeypatch.setattr(ocr.subprocess, "run", recognize)
+    buf = io.BytesIO()
+    Image.new("RGB", (500, 200), "white").save(buf, format="PNG")
+    image = base64.b64encode(buf.getvalue()).decode()
+    result = run(image=image)
+
+    assert result.risk_level == run(text=sms).risk_level == "danger"
+    assert "ORG_DOMAIN_MISMATCH" in {finding.rule for finding in result.findings}
+    assert result.defanged_urls == ["hxxp://vnpost-giaohang[.]xyz"]
 
 
 def test_url_extraction_refangs_and_normalises():

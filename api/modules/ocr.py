@@ -1,7 +1,11 @@
-"""OCRBackend interface. MVP backend = vision LLM (one call does OCR + layout)."""
+"""Local Vietnamese OCR and the optional vision LLM backend."""
 from __future__ import annotations
 
+import asyncio
 import base64
+import os
+import shutil
+import subprocess
 from typing import Protocol
 
 import cv2
@@ -19,6 +23,33 @@ _SCHEMA = {"type": "object", "properties": {"text": {"type": "string"}}, "requir
 
 class OCRBackend(Protocol):
     async def read(self, img: np.ndarray) -> str: ...
+
+
+class TesseractOCR:
+    def __init__(self, executable: str):
+        self.executable = executable
+
+    def _recognize(self, img: np.ndarray) -> str:
+        gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+        h, w = gray.shape
+        scale = min(4.0, 2000 / max(h, w), max(1.0, 600 / w))
+        if scale != 1.0:
+            gray = cv2.resize(gray, (max(1, int(w * scale)), max(1, int(h * scale))),
+                              interpolation=cv2.INTER_CUBIC if scale > 1 else cv2.INTER_AREA)
+        if scale > 1:
+            gray = cv2.copyMakeBorder(gray, 18, 18, 18, 18, cv2.BORDER_CONSTANT, value=255)
+        ok, png = cv2.imencode(".png", gray)
+        if not ok:
+            return ""
+        result = subprocess.run(
+            [self.executable, "stdin", "stdout", "-l", "vie+eng", "--psm", "11"],
+            input=png.tobytes(), capture_output=True, timeout=8, check=True,
+            env={**os.environ, "OMP_THREAD_LIMIT": "1"},
+        )
+        return result.stdout.decode("utf-8").strip()
+
+    async def read(self, img: np.ndarray) -> str:
+        return await asyncio.to_thread(self._recognize, img)
 
 
 class VisionLLMOCR:
@@ -43,6 +74,9 @@ class VisionLLMOCR:
         return (out or {}).get("text", "")
 
 
-def get_ocr_backend() -> OCRBackend | None:
-    llm = get_llm()
+def get_ocr_backend(*, use_llm: bool = True) -> OCRBackend | None:
+    executable = shutil.which("tesseract")
+    if executable:
+        return TesseractOCR(executable)
+    llm = get_llm() if use_llm else None
     return VisionLLMOCR(llm) if llm and llm.supports_vision else None

@@ -69,11 +69,12 @@ def test_unparseable_output_is_recorded(monkeypatch):
     assert len(fake.calls) == 2  # one retry, then give up
 
 
-def test_images_skipped_and_ocr_disabled(monkeypatch):
+def test_images_skipped_without_local_ocr(monkeypatch):
     c, fake = client(monkeypatch, [])
     assert run(c, [{"type": "image", "source": {}}]) is None and not fake.calls
     assert c.supports_vision is False
     from api.modules import ocr
+    monkeypatch.setattr(ocr.shutil, "which", lambda _: None)
     monkeypatch.setattr(ocr, "get_llm", lambda: c)
     assert ocr.get_ocr_backend() is None
 

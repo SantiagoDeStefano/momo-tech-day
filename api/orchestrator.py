@@ -31,12 +31,12 @@ ARMS = {
 
 
 async def run_stream(inputs: list[dict], arm: Arm = ARMS["crosscheck"], *, live: bool = True, use_llm: bool = True,
-                     weights: dict | None = None) -> AsyncIterator[tuple[str, object]]:
+                     use_ocr: bool = True, weights: dict | None = None) -> AsyncIterator[tuple[str, object]]:
     """Yields (stage, payload) events; the last one is ("verdict", Verdict)."""
     ctx = CheckContext()
     w = weights or load_yaml("weights.yaml")
 
-    await ingest.run(ctx, inputs, use_ocr=use_llm)
+    await ingest.run(ctx, inputs, use_ocr=use_ocr, use_llm=use_llm)
     yield "ingest", {"urls": [u.normalized for u in ctx.urls], "qr": len(ctx.qr_payloads), "has_text": bool(ctx.message_text)}
 
     if arm.use_url_intel:

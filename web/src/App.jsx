@@ -10,11 +10,13 @@ const LEVEL = {
 };
 
 const STAGE_VI = {
-  ingest: "Đọc tin nhắn, link và mã QR…",
+  ingest: "Đọc tin nhắn, đường link và ảnh…",
   url_intel: "Tra danh sách lừa đảo và tên miền chính thức…",
   claims: "Xác định người gửi tự xưng và yêu cầu…",
   findings: "Đối chiếu người gửi với địa chỉ thật…",
 };
+
+const EXAMPLE_LABELS = ["Tin giao hàng", "Tin báo khóa tài khoản", "Tin xin mã OTP", "Tin có link ngân hàng"];
 
 const EXAMPLES = [
   "[Giao Hàng Nhanh] Đơn hàng của bạn bị giữ do sai địa chỉ. Vui lòng cập nhật và thanh toán phí giao lại 15.000đ tại ghn-giaohang.top/pay trong 24h.",
@@ -73,54 +75,50 @@ async function check(inputs, onStage) {
 function VerdictCard({ v }) {
   const lv = LEVEL[v.risk_level];
   return (
-    <div className="rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-4 shadow-sm space-y-3 max-w-[560px]">
-      <div className="flex items-center gap-2 flex-wrap">
+    <div className="verdict-card" data-risk={v.risk_level}>
+      <div className="verdict-banner">
         <span className={`rounded-full px-3 py-1 text-sm font-semibold ${lv.cls}`}>
           {lv.icon} {lv.label}
         </span>
         <span className="text-xs text-[var(--ink2)]">điểm rủi ro {Math.round(v.score * 100)}/100</span>
       </div>
-      {v.follow_up_question && <p className="font-medium">{v.follow_up_question}</p>}
-      {v.evidence.length > 0 && (
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-[var(--ink2)] mb-1">Bằng chứng</p>
-          <ul className="list-disc pl-5 space-y-1 text-[15px]">
-            {v.evidence.map((e, i) => (
-              <li key={i}>{e.text_vi}</li>
-            ))}
-          </ul>
+      <div className="verdict-body">
+        {v.follow_up_question && <p className="font-medium">{v.follow_up_question}</p>}
+        {v.evidence.length > 0 && (
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wide text-[var(--ink2)] mb-1">Bằng chứng</p>
+            <ul className="list-disc pl-5 space-y-1 text-[15px]">
+              {v.evidence.map((e, i) => <li key={i}>{e.text_vi}</li>)}
+            </ul>
+          </div>
+        )}
+        <div className="verification">
+          <p className="text-xs font-semibold uppercase tracking-wide text-[var(--brand)] mb-1">Bạn nên làm gì</p>
+          <p className="text-[15px]">{v.verification_step}</p>
         </div>
-      )}
-      <div className="rounded-xl border p-3" style={{ background: "color-mix(in srgb, var(--brand) 12%, transparent)", borderColor: "color-mix(in srgb, var(--brand) 40%, transparent)" }}>
-        <p className="text-xs font-semibold uppercase tracking-wide text-[var(--brand)] mb-1">Bạn nên làm gì</p>
-        <p className="text-[15px]">{v.verification_step}</p>
+        {v.defanged_urls?.length > 0 && (
+          <div className="text-sm">
+            <p className="text-xs font-semibold uppercase tracking-wide text-[var(--ink2)] mb-1">Địa chỉ đã phát hiện</p>
+            {v.defanged_urls.map((u) => (
+              <code key={u} className="block break-all text-[var(--ink2)]">{u}</code>
+            ))}
+          </div>
+        )}
+        {v.unverified?.length > 0 && (
+          <details className="text-sm text-[var(--ink2)]">
+            <summary className="cursor-pointer">Chưa xác minh được ({v.unverified.length})</summary>
+            <ul className="list-disc pl-5 mt-1">
+              {v.unverified.map((u, i) => <li key={i}>{u}</li>)}
+            </ul>
+          </details>
+        )}
       </div>
-      {v.defanged_urls?.length > 0 && (
-        <div className="text-sm">
-          <p className="text-xs font-semibold uppercase tracking-wide text-[var(--ink2)] mb-1">Địa chỉ đã phát hiện (đã vô hiệu hoá, không bấm được)</p>
-          {v.defanged_urls.map((u) => (
-            <code key={u} className="block break-all text-[var(--ink2)]">{u}</code>
-          ))}
-        </div>
-      )}
-      {v.unverified?.length > 0 && (
-        <details className="text-sm text-[var(--ink2)]">
-          <summary className="cursor-pointer">Chưa xác minh được ({v.unverified.length})</summary>
-          <ul className="list-disc pl-5 mt-1">
-            {v.unverified.map((u, i) => (
-              <li key={i}>{u}</li>
-            ))}
-          </ul>
-        </details>
-      )}
     </div>
   );
 }
 
 export default function App() {
-  const [msgs, setMsgs] = useState([
-    { who: "bot", text: "Xin chào! Gửi cho mình tin nhắn, đường link hoặc ảnh chụp mã QR mà bạn thấy đáng ngờ. Mình sẽ đối chiếu người gửi tự xưng với địa chỉ thật và chỉ cho bạn một bước để tự kiểm tra." },
-  ]);
+  const [msgs, setMsgs] = useState([]);
   const [text, setText] = useState("");
   const [img, setImg] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -129,7 +127,7 @@ export default function App() {
   const fileRef = useRef(null);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth" });
+    if (msgs.length) endRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [msgs, stage]);
 
   async function send(t = text, image = img) {
@@ -159,70 +157,91 @@ export default function App() {
     setImg({ name: f.name, data: await fileToDataUrl(f) });
   }
 
+  function onPaste(e) {
+    const file = Array.from(e.clipboardData.files).find((item) => item.type.startsWith("image/"));
+    if (!file) return;
+    e.preventDefault();
+    onFile(file);
+  }
+
   return (
-    <div className="h-full flex flex-col max-w-3xl mx-auto"
+    <div className="chat-shell"
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => { e.preventDefault(); onFile(e.dataTransfer.files?.[0]); }}>
-      <header className="px-4 py-3 border-b border-[var(--line)] bg-[var(--panel)] flex items-center gap-3">
-        <div className="h-9 w-9 rounded-full bg-[var(--brand)] text-white grid place-items-center font-bold">✓</div>
+      <header className="chat-header">
+        <span className="assistant-mark" aria-hidden="true">✓</span>
         <div className="min-w-0">
-          <h1 className="font-semibold leading-tight">Pay Crosscheck</h1>
-          <p className="text-xs text-[var(--ink2)]">Bản demo kiểm tra lừa đảo · không phải ứng dụng chính thức của MoMo</p>
+          <h1>Pay Crosscheck</h1>
+          <p>Bản demo độc lập tại MoMo TechDay</p>
         </div>
       </header>
 
-      <main className="flex-1 overflow-y-auto px-4 py-4 space-y-3">
+      <main className="chat-thread">
+        {msgs.length === 0 && (
+          <section className="welcome">
+            <div className="welcome-icon" aria-hidden="true">
+              <span className="assistant-mark">✓</span>
+              <span className="welcome-spark">✦</span>
+            </div>
+            <h2>Tin này có đáng tin?</h2>
+            <p>Gửi tin nhắn, đường link, ảnh chụp SMS hoặc mã QR. Mình sẽ đối chiếu người gửi tự xưng với địa chỉ đích.</p>
+            <div className="examples">
+              <h3>Thử một tin nhắn mẫu</h3>
+              <div className="example-grid">
+                {EXAMPLES.map((ex, i) => (
+                  <button key={ex} onClick={() => send(ex, null)} className="example-button">
+                    {EXAMPLE_LABELS[i]}<span aria-hidden="true">↗</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
         {msgs.map((m, i) =>
           m.who === "me" ? (
-            <div key={i} className="flex justify-end">
-              <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-[var(--me)] text-[var(--me-ink)] px-3 py-2 whitespace-pre-wrap break-words">
-                {m.image && <img src={m.image} alt="ảnh đã gửi" className="max-h-48 rounded-lg mb-1" />}
+            <div key={i} className="message-row message-row-user">
+              <div className="user-message">
+                {m.image && <img src={m.image} alt="ảnh đã gửi" />}
                 {m.text && defangText(m.text)}
               </div>
             </div>
           ) : (
-            <div key={i} className="flex">
+            <div key={i} className="message-row">
+              <span className="assistant-mark assistant-mark-small" aria-hidden="true">✓</span>
               {m.verdict ? <VerdictCard v={m.verdict} /> : (
-                <div className="max-w-[85%] rounded-2xl rounded-bl-sm bg-[var(--panel)] border border-[var(--line)] px-3 py-2">{m.text}</div>
+                <p className="assistant-message">{m.text}</p>
               )}
             </div>
           ),
         )}
-        {busy && <div className="text-sm text-[var(--ink2)] animate-pulse">{STAGE_VI[stage] || "Đang kiểm tra…"}</div>}
-        {msgs.length === 1 && (
-          <div className="pt-2">
-            <p className="text-xs text-[var(--ink2)] mb-2">Thử nhanh với ví dụ:</p>
-            <div className="flex flex-col gap-2">
-              {EXAMPLES.map((ex) => (
-                <button key={ex} onClick={() => send(ex, null)}
-                  className="text-left text-sm rounded-xl border border-[var(--line)] bg-[var(--panel)] px-3 py-2 hover:border-[var(--brand)] min-h-11">
-                  {defangText(ex)}
-                </button>
-              ))}
-            </div>
+        {busy && (
+          <div className="message-row" role="status">
+            <span className="assistant-mark assistant-mark-small" aria-hidden="true">✓</span>
+            <p className="assistant-message">{STAGE_VI[stage] || "Đang kiểm tra…"}</p>
           </div>
         )}
         <div ref={endRef} />
       </main>
 
-      <footer className="border-t border-[var(--line)] bg-[var(--panel)] p-3">
-        {img && (
-          <div className="mb-2 flex items-center gap-2 text-sm">
-            <img src={img.data} alt="" className="h-10 w-10 object-cover rounded" />
-            <span className="truncate flex-1">{img.name}</span>
-            <button onClick={() => setImg(null)} className="text-[var(--ink2)] px-2">Bỏ</button>
+      <footer className="chat-footer">
+        <div className="composer">
+          {img && (
+            <div className="attachment-preview">
+              <img src={img.data} alt="" className="h-10 w-10 object-cover rounded" />
+              <span className="truncate flex-1">{img.name}</span>
+              <button onClick={() => setImg(null)} aria-label="Bỏ ảnh đính kèm" className="attachment-remove">×</button>
+            </div>
+          )}
+          <div className="composer-row">
+            <button onClick={() => fileRef.current?.click()} title="Đính kèm ảnh chụp hoặc mã QR"
+              aria-label="Đính kèm ảnh chụp hoặc mã QR" className="attach-button">+</button>
+            <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
+            <textarea value={text} onChange={(e) => setText(e.target.value)} onPaste={onPaste} rows={1}
+              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
+              aria-label="Tin nhắn cần kiểm tra" placeholder="Dán tin, link hoặc ảnh…" />
+            <button onClick={() => send()} disabled={busy || (!text.trim() && !img)}
+              className="send-button">Gửi <span aria-hidden="true">↑</span></button>
           </div>
-        )}
-        <div className="flex gap-2 items-end">
-          <button onClick={() => fileRef.current?.click()} title="Gửi ảnh / mã QR"
-            className="h-11 w-11 shrink-0 rounded-full border border-[var(--line)] grid place-items-center text-lg">📎</button>
-          <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
-          <textarea value={text} onChange={(e) => setText(e.target.value)} rows={1}
-            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
-            placeholder="Dán tin nhắn / link nghi ngờ…"
-            className="flex-1 resize-none rounded-2xl border border-[var(--line)] bg-transparent px-3 py-2.5 outline-none focus:border-[var(--brand)] max-h-40" />
-          <button onClick={() => send()} disabled={busy}
-            className="h-11 shrink-0 rounded-full bg-[var(--brand)] text-white px-4 font-medium disabled:opacity-50">Gửi</button>
         </div>
       </footer>
     </div>

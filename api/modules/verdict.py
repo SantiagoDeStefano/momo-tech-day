@@ -8,6 +8,7 @@ from ..textnorm import defang
 
 FOLLOW_UP_QR = "Bạn dán giúp nội dung tin nhắn đi kèm mã QR/đường link này được không? Có nội dung, mình mới đối chiếu được người gửi với địa chỉ thật."
 FOLLOW_UP_EMPTY = "Mình chưa thấy tin nhắn, đường link hay mã QR nào. Bạn gửi lại nội dung cần kiểm tra nhé."
+FOLLOW_UP_IMAGE = "Mình đã nhận ảnh nhưng chưa đọc được nội dung. Bạn gửi ảnh rõ hơn hoặc dán trực tiếp tin nhắn nhé."
 
 
 def aggregate(findings) -> float:
@@ -48,7 +49,7 @@ def assemble(ctx: CheckContext, score: float) -> Verdict:
     level = level_for(score)
     follow = None
     if nothing:
-        level, follow = "insufficient", FOLLOW_UP_EMPTY
+        level, follow = "insufficient", FOLLOW_UP_IMAGE if ctx.image_count else FOLLOW_UP_EMPTY
     elif not ctx.message_text and level != "danger":
         level, follow = "insufficient", FOLLOW_UP_QR
 

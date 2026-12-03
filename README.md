@@ -92,7 +92,7 @@ the decision from the destination check.
 ## How it works
 
 ```
-text / link / image ─▶ ingest (QR decode · vision OCR · URL refang/normalise/homoglyph)
+text / link / image ─▶ ingest (QR decode · local Vietnamese OCR or vision LLM · URL refang/normalise/homoglyph)
                     ─▶ URL intel (blocklist snapshot · Safe Browsing · official-domain registry · RDAP age · sandbox fetch)
                     ─▶ claim extraction (Claude, structured output; heuristic fallback)
                     ─▶ rules: URL · claim · CROSS (claim × destination)  ─▶ LLM judge (inconclusive band only, never overrides blocklist)
@@ -155,7 +155,7 @@ Copy [`.env.example`](.env.example) to `.env` and fill it in; the app reads that
 | `AWS_BEARER_TOKEN_BEDROCK` + `AWS_REGION` | Claude in Amazon Bedrock (Bedrock API key). Or use the standard AWS credential chain. |
 | `ANTHROPIC_API_KEY` | Alternative: Claude API directly |
 | `LLM_PROVIDER` | `auto` (default: with AWS creds, a non-Anthropic `LLM_MODEL` uses `bedrock-converse`, otherwise `bedrock-runtime`) / `bedrock-converse` (any Bedrock model, e.g. gpt-oss) / `bedrock-runtime` (Claude) / `bedrock` (bedrock-mantle) / `anthropic` / `off` |
-| `LLM_MODEL` | Default per provider: `openai.gpt-oss-120b-1:0` (bedrock-converse, text-only so screenshot OCR is skipped), `global.anthropic.claude-haiku-4-5-20251001-v1:0` (bedrock-runtime), `anthropic.claude-opus-5-5` (bedrock-mantle), `claude-opus-5-5` (anthropic). |
+| `LLM_MODEL` | Default per provider: `openai.gpt-oss-120b-1:0` (bedrock-converse, text-only), `global.anthropic.claude-haiku-4-5-20251001-v1:0` (bedrock-runtime), `anthropic.claude-opus-5-5` (bedrock-mantle), `claude-opus-5-5` (anthropic). |
 | `GSB_API_KEY` | Google Safe Browsing v4 (optional) |
 | `SANDBOX_URL` | Sandboxed page fetcher, e.g. `http://sandbox:8081` (optional) |
 | `RDAP_ENABLED` | Domain-age lookups via rdap.org (default `1`) |
@@ -163,8 +163,11 @@ Copy [`.env.example`](.env.example) to `.env` and fill it in; the app reads that
 | `RATE_LIMIT_PER_MIN` | Per-IP limit (default 30) |
 | `FEATURE_VIETQR` | Parse VietQR transfer QR codes (stretch feature, default on) |
 
-Without any LLM key the app still works. Claims then come from the heuristic extractor, and OCR of screenshot text is skipped
-(QR decoding still works).
+Screenshots use local Tesseract when available, including with GPT OSS and with `LLM_PROVIDER=off`. Paste or attach an SMS
+screenshot in chat to check its recognized text and links. The Docker image includes Tesseract and the Vietnamese and English
+language data. For a native install, put `tesseract` on `PATH` and check that `tesseract --list-langs` lists `vie` and `eng`.
+See the [Tesseract installation guide](https://tesseract-ocr.github.io/tessdoc/Installation.html) for local setup.
+With no LLM key, claims use the heuristic extractor.
 
 ## Evaluation
 
