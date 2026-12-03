@@ -14,6 +14,7 @@ URGENT_PRESSURE: "Kẻ gian hay tạo áp lực thời gian. Hãy dừng lại v
 SUSPICIOUS_TLD: "Đuôi tên miền này thường bị lợi dụng. Kiểm tra lại qua app chính thức trước khi bấm."
 OFFICIAL_DOMAIN_MATCH: "Đường link khớp tên miền chính thức của {org}. Vẫn nên mở thẳng app {org} để thao tác thay vì bấm link."
 KNOWN_SHORT_LINK: "Mở app hoặc website chính thức của {org} để kiểm tra lời mời trước khi làm theo link rút gọn."
+FREE_HOSTING: "Trang dựng trên dịch vụ web miễn phí, không phải trang chính thức. Đừng nhập thông tin; tự mở app hoặc website chính thức{org_suffix}."
 PAGE_ASKS_PAYMENT_SECRETS: "Không nhập số thẻ, mã OTP hay mã PIN vào trang này. Ngân hàng và ví điện tử chỉ hỏi những thông tin đó trong app chính thức."
 PAGE_BRAND_MISMATCH: "Trang này giả danh {org}. Đóng trang, tự mở app chính thức của {org} hoặc gõ tay {official}."
 PAGE_ASKS_PERSONAL_INFO: "Đừng nhập CCCD, ngày sinh hay số tài khoản vào trang lạ. Nếu cần cập nhật thông tin, làm trong app chính thức."

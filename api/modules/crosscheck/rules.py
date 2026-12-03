@@ -210,6 +210,32 @@ def r_homoglyph(ctx, w):
             for u in ctx.urls if u.homoglyph]
 
 
+# Free web hosting / site builders: anyone can publish a page there in minutes, no domain purchase, no
+# identity check. Banks, wallets and government bodies don't put their login pages on them; scam kits do.
+FREE_HOSTING = (
+    "pages.dev", "workers.dev", "r2.dev", "vercel.app", "netlify.app", "github.io", "gitlab.io", "web.app",
+    "firebaseapp.com", "appspot.com", "herokuapp.com", "onrender.com", "glitch.me", "replit.app", "repl.co",
+    "framer.app", "framer.website", "webflow.io", "wixsite.com", "weebly.com", "blogspot.com", "square.site",
+    "yolasite.com", "000webhostapp.com", "ondigitalocean.app", "azurewebsites.net", "azurefd.net",
+    "surge.sh", "notion.site", "gitbook.io", "ngrok-free.app", "ngrok.io", "trycloudflare.com", "sites.google.com",
+    "duckdns.org", "ddns.net",
+)
+
+
+def _free_host(host: str) -> str | None:
+    return next((p for p in FREE_HOSTING if host == p or host.endswith("." + p)), None)
+
+
+def r_free_hosting(ctx, w):
+    for u in ctx.urls:
+        p = None if u.official_owner else _free_host(u.host)
+        if p:
+            return [Finding(rule="FREE_HOSTING", weight=w["FREE_HOSTING"], url=u.normalized,
+                            detail_vi=f"Trang {_d(u)} nằm trên {defang(p)}, dịch vụ tạo web miễn phí: ai cũng dựng được trong vài "
+                                      "phút, không cần mua tên miền. Ngân hàng, ví điện tử và cơ quan nhà nước không dùng địa chỉ như vậy.")]
+    return []
+
+
 def r_suspicious_tld(ctx, w):
     out = []
     for u in ctx.urls:
@@ -374,6 +400,7 @@ def r_known_short_link(ctx, w):
 URL_RULES: dict[str, Callable] = {
     "BLOCKLISTED": r_blocklisted, "NEW_DOMAIN": r_new_domain, "BRAND_IN_SUBDOMAIN": r_brand_in_subdomain,
     "BRAND_LOOKALIKE": r_brand_lookalike, "HOMOGLYPH_DOMAIN": r_homoglyph, "SUSPICIOUS_TLD": r_suspicious_tld,
+    "FREE_HOSTING": r_free_hosting,  # hand-set weight: no dev record is on a free host, so it cannot be tuned
     **{  # page inspection; hand-set weights, see the comment above r_page_asks_secrets
         "PAGE_ASKS_PAYMENT_SECRETS": r_page_asks_secrets, "PAGE_ASKS_PERSONAL_INFO": r_page_asks_personal,
         "PAGE_ASKS_PASSWORD": r_page_asks_password, "PAGE_BRAND_MISMATCH": r_page_brand_mismatch,

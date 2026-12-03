@@ -88,6 +88,14 @@ the decision from the destination check.
    discarded: 81 of its baseline classifier calls returned nothing and the harness scored a missing answer as
    0.0 ("safe"), handing the `message_only` arm a free miss on 70 scams and overstating our advantage. The
    client now retries once and an unanswered call scores 0.5; the table above is the corrected run.
+8. **Blocklist bug fixed, frozen test re-run offline on 2026-12-03 (third run that day).** The snapshot builder cut every
+   phishing URL down to its registrable domain using the ICANN-only suffix list, so a single phishing page on `x.github.io`
+   blocklisted all of `github.io` (also `vercel.app`, `netlify.app`, `workers.dev`, `amazonaws.com`, `fastly.net`, … 23 roots).
+   Any legitimate site on those platforms was "known phishing" (danger 100). Parsing now uses the private suffix list too, so
+   `x.pages.dev` is its own site; the snapshot was rebuilt. A new hand-set rule `FREE_HOSTING` (0.3, skipped by `tune.py`) flags a
+   link on a free hosting platform. Dev and test offline figures are **identical** before and after — neither dataset contains a
+   single free-hosting record, which is itself a blind spot. A bare link that already scores caution now shows caution (it used to
+   say "insufficient" next to a 65/100 score).
 
 ## How it works
 

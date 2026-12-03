@@ -34,7 +34,7 @@ def tune_arm(y, preds, base, allowed, th, max_fpr, passes=3):
         for rule in sorted(allowed):
             # BLOCKLISTED stays 1.0. PAGE_* never fire offline (the eval cannot open pages), so tuning would
             # only ever see them at zero signal; their weights are hand-set in weights.yaml.
-            if rule == "BLOCKLISTED" or rule.startswith("PAGE_"):
+            if rule in ("BLOCKLISTED", "FREE_HOSTING") or rule.startswith("PAGE_"):
                 continue
             for v in (NEG_GRID if rule == "OFFICIAL_DOMAIN_MATCH" else GRID):
                 cand = {**w, rule: v}

@@ -18,6 +18,7 @@ KNOWN_SHORT_LINK: 0.4
 OFFICIAL_DOMAIN_MATCH: -0.3
 # Page inspection (sandbox opens the link). HAND-SET, not tuned: the offline eval cannot open pages,
 # and eval/tune.py leaves PAGE_* untouched. A non-registry page asking for OTP/card/PIN is danger on its own.
+FREE_HOSTING: 0.3
 PAGE_ASKS_PAYMENT_SECRETS: 0.7
 PAGE_ASKS_PERSONAL_INFO: 0.35
 PAGE_ASKS_PASSWORD: 0.25

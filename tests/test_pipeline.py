@@ -220,3 +220,53 @@ def test_foreign_brand_impersonation_is_caught_and_the_real_brand_is_not():
     assert {"ORG_DOMAIN_MISMATCH", "BRAND_LOOKALIKE"} <= {f.rule for f in fake.findings}
     real = run("Spotify: gói Premium của bạn đã gia hạn. Quản lý tại https://www.spotify.com/account")
     assert real.risk_level == "likely_safe"
+
+
+# ---------------------------------------------------------------- shared hosting platforms
+def test_a_site_on_a_shared_platform_is_its_own_domain():
+    """x.pages.dev belongs to whoever made it, not to "pages.dev" (verdicts said "the real domain is pages.dev")."""
+    from api.modules.ingest import normalize_url
+    assert normalize_url("http://netflix-angular.pages.dev/").registrable_domain == "netflix-angular.pages.dev"
+    assert normalize_url("https://x.github.io/a").registrable_domain == "x.github.io"
+    assert normalize_url("https://www.vietcombank.com.vn/").registrable_domain == "vietcombank.com.vn"
+
+
+def test_blocklist_never_lists_a_whole_hosting_platform():
+    """Regression: github.io, vercel.app, netlify.app, workers.dev, amazonaws.com... were blocklisted wholesale,
+    so every legitimate site on them was "known phishing" (danger 100)."""
+    from pathlib import Path
+    import tldextract
+    priv = tldextract.TLDExtract(suffix_list_urls=(), include_psl_private_domains=True)
+    p = Path(__file__).resolve().parent.parent / "api/config/blocklist_snapshot.txt"
+    entries = [l.strip() for l in p.read_text().splitlines() if l.strip() and not l.startswith("#")]
+    platforms = [e for e in entries if priv(e).suffix == e and "." in e]
+    assert not [e for e in platforms if e in ("github.io", "vercel.app", "netlify.app", "workers.dev", "pages.dev",
+                                               "amazonaws.com", "fastly.net", "herokuapp.com", "web.app")], platforms
+
+
+@pytest.mark.parametrize("text", ["Xem dự án của mình nè https://react-docs.vercel.app/",
+                                  "Tài liệu ở đây https://my-team.github.io/handbook",
+                                  "File báo cáo: https://bao-cao-2026.s3.amazonaws.com/q3.pdf"])
+def test_legitimate_sites_on_shared_platforms_are_not_known_phishing(text):
+    v = run(text)
+    assert "BLOCKLISTED" not in {f.rule for f in v.findings} and v.risk_level != "danger"
+
+
+def test_brand_on_free_hosting_is_danger_and_names_the_real_site():
+    v = run("http://netflix-angular.pages.dev/")
+    assert v.risk_level == "danger"
+    assert {"BRAND_LOOKALIKE", "FREE_HOSTING"} <= {f.rule for f in v.findings}
+    assert any("netflix-angular[.]pages[.]dev" in e.text_vi for e in v.evidence)
+
+
+def test_bare_link_that_already_scores_caution_shows_caution_and_still_asks_for_the_message():
+    """Regression: "65/100" was shown next to "Chưa đủ thông tin"."""
+    from api.modules import verdict
+    from api.schemas import CheckContext, Finding
+    from api.modules.ingest import normalize_url
+    ctx = CheckContext(urls=[normalize_url("http://x.example.top/")],
+                       mismatch_findings=[Finding(rule="BRAND_LOOKALIKE", weight=0.45, detail_vi="x")])
+    v = verdict.assemble(ctx, 0.45)
+    assert v.risk_level == "caution" and v.follow_up_question
+    ctx2 = CheckContext(urls=[normalize_url("http://x.example.top/")])
+    assert verdict.assemble(ctx2, 0.1).risk_level == "insufficient"

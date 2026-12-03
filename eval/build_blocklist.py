@@ -13,7 +13,10 @@ import tldextract
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "eval/datasets/raw/phishvn/data/dataset_url.csv"
 OUT = ROOT / "api/config/blocklist_snapshot.txt"
-_tld = tldextract.TLDExtract(suffix_list_urls=())
+# include_psl_private_domains: a site on a shared platform (x.github.io, x.pages.dev, x.vercel.app) is its
+# own site, owned by whoever made it, not part of "github.io". Without it one phishing page on GitHub Pages
+# blocklisted all of GitHub Pages, and verdicts said "the real domain is pages.dev".
+_tld = tldextract.TLDExtract(suffix_list_urls=(), include_psl_private_domains=True)
 
 
 def main():
@@ -25,10 +28,9 @@ def main():
         if r["label"] == "phishing" and r["split"] == "train":
             e = _tld(r["domain"].lower())
             if e.domain and e.suffix:
-                # Free hosting / shared platforms: block the exact host, never the whole platform.
-                shared = e.suffix in ("github.io", "web.app", "firebaseapp.com", "vercel.app", "netlify.app", "pages.dev") \
-                    or f"{e.domain}.{e.suffix}" in ("blogspot.com", "weebly.com", "wixsite.com", "google.com", "000webhostapp.com", "glitch.me", "sites.google.com")
+                # Shared platforms not on the public suffix list (sites.google.com...): block the exact host.
                 reg = f"{e.domain}.{e.suffix}"
+                shared = reg in ("google.com", "000webhostapp.com", "weebly.com", "wixsite.com")
                 if reg in official:
                     continue  # abused official platforms (zalo.me links etc.) are never blocklisted wholesale
                 doms.add(r["domain"].lower() if shared else reg)

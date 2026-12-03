@@ -111,7 +111,7 @@ async def domain_age_days(domain: str) -> int | None:
 
 
 # ---------------------------------------------------------------- sandbox fetch (page inspection)
-_tld = tldextract.TLDExtract(suffix_list_urls=())  # offline suffix list, as in ingest
+_tld = tldextract.TLDExtract(suffix_list_urls=(), include_psl_private_domains=True)  # same parsing as ingest
 
 
 def _reg(host: str) -> str:

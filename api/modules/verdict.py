@@ -62,8 +62,12 @@ def assemble(ctx: CheckContext, score: float) -> Verdict:
     follow = None
     if nothing:
         level, follow = "insufficient", FOLLOW_UP_IMAGE if ctx.image_count else FOLLOW_UP_EMPTY
-    elif not ctx.message_text and level != "danger" and not (ctx.campaign_matches or ctx.community_reports):
+    elif not ctx.message_text and level == "likely_safe" and not (ctx.campaign_matches or ctx.community_reports):
+        # A bare link with nothing found yet: ask for the message. A bare link that already scores caution
+        # keeps that level (showing "65/100" next to "not enough information" contradicted itself).
         level, follow = "insufficient", FOLLOW_UP_QR
+    elif not ctx.message_text and level == "caution":
+        follow = FOLLOW_UP_QR  # still worth asking: the message may settle it either way
 
     evidence: list[EvidenceItem] = []
     if ctx.judge_text:
