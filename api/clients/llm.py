@@ -187,20 +187,30 @@ class ConverseClient:
                                                  sort_keys=True).encode()).hexdigest()
         if use_cache and (hit := cache.get(key)) is not None:
             return hit
-        try:
-            resp = await asyncio.to_thread(self._call, system + _JSON_HINT + json.dumps(schema), text, max_tokens, effort)
-        except ClientError as e:
-            err = e.response.get("Error", {})
-            self._fail(f"HTTP {e.response.get('ResponseMetadata', {}).get('HTTPStatusCode')} {err.get('Code')}: {err.get('Message')}")
-            return None
-        except BotoCoreError as e:
-            self._fail(f"{type(e).__name__}: {e}")
-            return None
-        blocks = resp.get("output", {}).get("message", {}).get("content", [])
-        out = "".join(b["text"] for b in blocks if "text" in b)  # skip reasoningContent blocks
-        data = extract_json(out) if out else None
+        sys_prompt = system + _JSON_HINT + json.dumps(schema)
+        # A reasoning model occasionally returns only a reasoningContent block and no text block.
+        # It is transient: the same input parses on a second ask, so retry once before giving up.
+        # Without this, ~2% of calls returned nothing, and a missing score silently became "safe".
+        data = None
+        for attempt in (1, 2):
+            try:
+                resp = await asyncio.to_thread(self._call, sys_prompt, text, max_tokens, effort)
+            except ClientError as e:
+                err = e.response.get("Error", {})
+                self._fail(f"HTTP {e.response.get('ResponseMetadata', {}).get('HTTPStatusCode')} {err.get('Code')}: {err.get('Message')}")
+                return None
+            except BotoCoreError as e:
+                self._fail(f"{type(e).__name__}: {e}")
+                return None
+            blocks = resp.get("output", {}).get("message", {}).get("content", [])
+            out = "".join(b["text"] for b in blocks if "text" in b)  # skip reasoningContent blocks
+            data = extract_json(out) if out else None
+            if data is not None:
+                break
+            if attempt == 1:
+                log.info("no parseable JSON (stopReason=%s, %d chars); retrying once", resp.get("stopReason"), len(out))
         if data is None:
-            self._fail(f"model returned no parseable JSON (stopReason={resp.get('stopReason')})")
+            self._fail(f"model returned no parseable JSON after 2 attempts (stopReason={resp.get('stopReason')})")
             return None
         self.last_error = None
         if use_cache:

@@ -64,8 +64,9 @@ def test_access_error_is_recorded_not_raised(monkeypatch):
 
 
 def test_unparseable_output_is_recorded(monkeypatch):
-    c, _ = client(monkeypatch, [reply("sorry, no json")])
+    c, fake = client(monkeypatch, [reply("sorry, no json"), reply("still no json")])
     assert run(c) is None and "parseable" in c.last_error
+    assert len(fake.calls) == 2  # one retry, then give up
 
 
 def test_images_skipped_and_ocr_disabled(monkeypatch):
@@ -84,3 +85,22 @@ def test_non_anthropic_model_routes_to_converse(monkeypatch):
     assert llm._resolve_provider() == "bedrock-converse"
     monkeypatch.setattr(llm.settings, "llm_model", "global.anthropic.claude-haiku-4-5-20251001-v1:0")
     assert llm._resolve_provider() == "bedrock-runtime"
+
+
+def test_retries_once_when_only_reasoning_block_returned(monkeypatch):
+    """A reasoning model sometimes answers with no text block at all; one retry recovers it."""
+    no_text = {"output": {"message": {"content": [{"reasoningContent": {"reasoningText": {"text": "thinking"}}}]}},
+               "stopReason": "end_turn"}
+    c, fake = client(monkeypatch, [no_text, reply('{"claimed_org": "GHN"}')])
+    assert run(c) == {"claimed_org": "GHN"}
+    assert len(fake.calls) == 2
+    assert c.last_error is None
+
+
+def test_gives_up_after_two_empty_answers(monkeypatch):
+    no_text = {"output": {"message": {"content": [{"reasoningContent": {"reasoningText": {"text": "x"}}}]}},
+               "stopReason": "end_turn"}
+    c, fake = client(monkeypatch, [no_text, dict(no_text)])
+    assert run(c) is None
+    assert len(fake.calls) == 2
+    assert "2 attempts" in c.last_error

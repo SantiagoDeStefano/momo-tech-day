@@ -156,7 +156,10 @@ def compute(recs, preds, weights, th, use_llm, message_llm, known_frac_rows=None
         if arm == "crosscheck" and use_llm:
             s = [p["final_score"] for p in preds]  # includes judge adjustment
         if arm == "message_only" and message_llm:
-            s = [p["message_llm_score"] if p["message_llm_score"] is not None else 0.0 for p in preds]
+            # A call the LLM never answered must not count as "safe": that would hand this
+            # baseline a free miss on every scam it failed on. 0.5 is neutral, and the count
+            # goes in the report so the reader can see how many there were.
+            s = [p["message_llm_score"] if p["message_llm_score"] is not None else 0.5 for p in preds]
         scores[arm] = s
 
     rep = {"n": len(recs), "n_scam": sum(y), "n_legit": len(y) - sum(y), "arms": {}}
@@ -251,6 +254,8 @@ async def run_eval(split="test", limit=None, live=False, use_llm=False, message_
     scam_ids = [r["id"] for r in recs if r["label"] == "scam" and r["url"]]
     known = {f: set(rng.sample(scam_ids, int(f * len(scam_ids)))) for f in (0.25, 0.5)}
     rep, scores = compute(recs, preds, weights, th, use_llm, message_llm, known)
+    if message_llm:
+        rep["message_llm_unanswered"] = sum(1 for p in preds if p["message_llm_score"] is None)
     rep["meta"] = {"split": split, "llm": use_llm, "message_llm": message_llm, "live_lookups": live,
                    "seconds": round(time.time() - t0, 1), "weights": weights, "thresholds": th}
     if write:
