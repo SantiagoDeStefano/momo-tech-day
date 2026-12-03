@@ -8,7 +8,7 @@ link, chuyển tiền hay nhập thông tin.
 ## 1. Mở ứng dụng
 
 - Bản chạy trên máy: mở **http://localhost:8000** (cách cài đặt xem [README](../README.md)).
-- Bản triển khai cho buổi demo: mở địa chỉ do nhóm cung cấp, dạng `http://<địa-chỉ-máy-chủ>:8000`.
+- Bản triển khai cho buổi demo: mở **http://34.229.123.133:8000/**.
 
 Không cần đăng ký hay đăng nhập. Giao diện là một khung chat.
 
