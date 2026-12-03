@@ -85,6 +85,8 @@
     {"id": "vietnamairlines", "name": "Vietnam Airlines", "category": "other", "aliases": ["vietnam airlines"], "domains": ["vietnamairlines.com"], "tokens": ["vietnamairlines"]},
     {"id": "vietjet", "name": "Vietjet Air", "category": "other", "aliases": ["vietjet"], "domains": ["vietjetair.com"], "tokens": ["vietjet"]},
     {"id": "petrolimex", "name": "Petrolimex", "category": "other", "aliases": ["petrolimex"], "domains": ["petrolimex.com.vn"], "tokens": ["petrolimex"]},
+    {"id": "roblox", "name": "Roblox", "category": "social", "aliases": ["roblox"], "domains": ["roblox.com", "rbxcdn.com", "ro.blox.com"], "tokens": ["roblox"]},
+    {"id": "discord", "name": "Discord", "category": "social", "aliases": ["discord"], "domains": ["discord.com", "discord.gg", "discordapp.com", "discord.new"], "tokens": ["discord"]},
     {"id": "spotify", "name": "Spotify", "category": "social", "aliases": ["spotify"], "domains": ["spotify.com", "spotify.link", "scdn.co"], "tokens": ["spotify"]},
     {"id": "microsoft", "name": "Microsoft", "category": "social", "aliases": ["microsoft", "outlook", "hotmail", "office 365", "microsoft 365"], "domains": ["microsoft.com", "live.com", "outlook.com", "office.com", "microsoftonline.com", "hotmail.com", "msn.com", "microsoft365.com"], "tokens": ["microsoft", "outlook", "hotmail"]},
     {"id": "paypal", "name": "PayPal", "category": "ewallet", "aliases": ["paypal"], "domains": ["paypal.com", "paypal.me"], "tokens": ["paypal"]},
