@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Pay Crosscheck: a Vietnamese in-chat scam checker (MoMo TechDay 2026 demo). Input is text, a link, or a screenshot/QR; output is a verdict (`danger | caution | likely_safe | insufficient`) with Vietnamese evidence and one verification step. The core idea is the **claim-vs-destination cross-check**: extract who the message claims to be, then compare that to the domain the link really goes to. Design lives in [docs/SPEC.md](docs/SPEC.md); results and limitations are in [README.md](README.md).
+Pay Crosscheck: a Vietnamese in-chat scam checker (MoMo TechDay 2026 demo). Input is text, a link, or a screenshot/QR; output is a verdict (`danger | caution | likely_safe | insufficient`) with Vietnamese evidence and one verification step. The core idea is the **claim-vs-destination cross-check**: extract who the message claims to be, then compare that to the domain the link really goes to. Design lives in [docs/SPEC.md](docs/SPEC.md); results and limitations are in [docs/DETAILS.md](docs/DETAILS.md) (README.md is the short submission summary).
 
 User-facing text (evidence, verification steps, prompts) is Vietnamese. Keep it that way.
 
@@ -47,7 +47,7 @@ On this Windows machine the venv is `.venv/` and the shell is PowerShell.
 - `thresholds.yaml`, `verification_steps_vi.yaml` (keyed by rule name, with `_default` and `_insufficient`), `blocklist_snapshot.txt`.
 - LLM prompts are in `api/prompts/`.
 
-**LLM** ([api/clients/llm.py](api/clients/llm.py)): provider is `auto|bedrock-converse|bedrock-runtime|bedrock|anthropic|off` (`bedrock-converse` = boto3 Converse API for non-Anthropic Bedrock models such as the text-only `openai.gpt-oss-120b-1:0`; structured output is prompt + lenient parse). Haiku 4.5 rejects `effort`, so `supports_effort()` omits it. `/v1/health` shows `llm_last_error`. Screenshot OCR uses local Tesseract if available, including when the LLM is off. With no key, claim extraction uses heuristics. Responses are cached in SQLite ([api/cache.py](api/cache.py)) under `DATA_DIR` (`.data/` locally). All settings are env vars read in [api/settings.py](api/settings.py); see the README table.
+**LLM** ([api/clients/llm.py](api/clients/llm.py)): provider is `auto|bedrock-converse|bedrock-runtime|bedrock|anthropic|off` (`bedrock-converse` = boto3 Converse API for non-Anthropic Bedrock models such as the text-only `openai.gpt-oss-120b-1:0`; structured output is prompt + lenient parse). Haiku 4.5 rejects `effort`, so `supports_effort()` omits it. `/v1/health` shows `llm_last_error`. Screenshot OCR uses local Tesseract if available, including when the LLM is off. With no key, claim extraction uses heuristics. Responses are cached in SQLite ([api/cache.py](api/cache.py)) under `DATA_DIR` (`.data/` locally). All settings are env vars read in [api/settings.py](api/settings.py); see the table in docs/DETAILS.md.
 
 **Sandbox** ([sandbox/app.py](sandbox/app.py)): a separate service and the only place live pages are fetched. It renders pages in headless Chromium (Playwright), falling back to static HTML, and returns derived signals only ([sandbox/scan.py](sandbox/scan.py)). The API reaches it via `SANDBOX_URL`, on by default (`http://127.0.0.1:8081`); `scripts/dev.sh` starts both. Never fetch suspect URLs from `api/`.
 - Every sandbox connection goes through [sandbox/netguard.py](sandbox/netguard.py): resolve once, refuse non-public IPs, connect to the checked IP. The browser reaches the network only via its `GuardProxy` (`--proxy-bypass-list=<-loopback>` matters: without it Chromium skips the proxy for localhost). Don't add a code path that lets Chromium or httpx resolve a host on its own.
@@ -60,8 +60,8 @@ On this Windows machine the venv is `.venv/` and the shell is PowerShell.
 ## Evaluation rules
 
 - `eval/datasets/test.jsonl` is **frozen**. `eval/run.py` refuses to run if its content hash (CRLF-normalised) doesn't match `test.sha256`. Don't edit it. Tune and debug on `dev` only.
-- If a change to rules or registry is motivated by hand-tested messages, check dev first. If the frozen test set is re-run afterwards, record that in the README's "Read before quoting" list, as earlier changes were.
-- README figures are offline/heuristic results. The LLM run has not been done, so don't claim numbers for it.
+- If a change to rules or registry is motivated by hand-tested messages, check dev first. If the frozen test set is re-run afterwards, record that in the "Read before quoting" list in docs/DETAILS.md, as earlier changes were.
+- DETAILS.md figures are offline/heuristic results. The LLM run has not been done, so don't claim numbers for it.
 
 ## Gotchas
 

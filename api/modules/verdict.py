@@ -8,6 +8,8 @@ from ..textnorm import defang
 
 FOLLOW_UP_QR = "Bạn dán giúp nội dung tin nhắn đi kèm mã QR/đường link này được không? Có nội dung, mình mới đối chiếu được người gửi với địa chỉ thật."
 FOLLOW_UP_EMPTY = "Mình chưa thấy tin nhắn, đường link hay mã QR nào. Bạn gửi lại nội dung cần kiểm tra nhé."
+FOLLOW_UP_OFF_TOPIC = ("Mình chỉ kiểm tra tin nhắn, đường link, mã QR hoặc ảnh chụp mà bạn nghi là lừa đảo, "
+                       "không trả lời câu hỏi khác. Bạn dán nội dung cần kiểm tra nhé.")
 FOLLOW_UP_IMAGE = "Mình đã nhận ảnh nhưng chưa đọc được nội dung. Bạn gửi ảnh rõ hơn hoặc dán trực tiếp tin nhắn nhé."
 VERIFY_CAMPAIGN = "Tên miền có mẫu giống các địa chỉ từng được báo cáo. Hãy tự vào app hoặc website chính thức để kiểm tra trước khi nhập thông tin."
 
@@ -55,6 +57,14 @@ def _verification_step(ctx: CheckContext, level: str) -> str:
     )
 
 
+def _off_topic(ctx: CheckContext, level: str) -> bool:
+    c = ctx.claims
+    return (level == "likely_safe" and bool(ctx.message_text) and not ctx.urls and not ctx.qr_transfers
+            and not ctx.image_count and not ctx.mismatch_findings
+            and not (ctx.campaign_matches or ctx.community_reports or ctx.conversation_evidence)
+            and c.requested_action == "none" and not c.claimed_org and not c.reward_language)
+
+
 def assemble(ctx: CheckContext, score: float) -> Verdict:
     reg = get_registry()
     short_links = {f.url: f.weight for f in ctx.mismatch_findings if f.rule == "KNOWN_SHORT_LINK"}
@@ -70,6 +80,10 @@ def assemble(ctx: CheckContext, score: float) -> Verdict:
         # A bare link with nothing found yet: ask for the message. A bare link that already scores caution
         # keeps that level (showing "65/100" next to "not enough information" contradicted itself).
         level, follow = "insufficient", FOLLOW_UP_QR
+    elif _off_topic(ctx, level):
+        # No link, no QR, no money or account request, no organisation, nothing fired: not something to check.
+        # Say so instead of "Có vẻ an toàn", which would read like an answer to whatever was asked.
+        level, follow = "insufficient", FOLLOW_UP_OFF_TOPIC
     elif not ctx.message_text and level == "caution":
         follow = FOLLOW_UP_QR  # still worth asking: the message may settle it either way
     if ctx.uncertain_image_url:
