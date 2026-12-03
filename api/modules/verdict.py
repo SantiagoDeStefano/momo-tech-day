@@ -36,6 +36,10 @@ def _verification_step(ctx: CheckContext, level: str) -> str:
         key = positives[0].rule
     elif ctx.community_reports:
         return "Đường link đã có báo cáo cộng đồng được xác minh. Hãy kiểm tra qua app hoặc website chính thức trước khi làm theo."
+    elif any(match.basis == "shared_landing" for match in ctx.campaign_matches):
+        return "Các link đã được báo cáo dẫn tới cùng trang này. Hãy tự mở app hoặc website chính thức để kiểm tra."
+    elif any(match.basis == "page_content" for match in ctx.campaign_matches):
+        return "Trang có nội dung giống các trang lừa đảo đã xác minh. Hãy tự mở app hoặc website chính thức để kiểm tra trước khi nhập thông tin."
     elif ctx.campaign_matches:
         return VERIFY_CAMPAIGN
     else:
@@ -68,12 +72,20 @@ def assemble(ctx: CheckContext, score: float) -> Verdict:
         level, follow = "insufficient", FOLLOW_UP_QR
     elif not ctx.message_text and level == "caution":
         follow = FOLLOW_UP_QR  # still worth asking: the message may settle it either way
+    if ctx.uncertain_image_url:
+        follow = "Mình chưa đọc chắc đường dẫn trong ảnh. Bạn có thể sao chép đường dẫn từ SMS rồi dán vào đây mà không mở link."
+        if level == "likely_safe":
+            level = "insufficient"
 
     evidence: list[EvidenceItem] = []
     if ctx.judge_text:
         evidence.append(EvidenceItem(type="summary", text_vi=ctx.judge_text))
-    if ctx.campaign_matches:
+    if any(match.basis == "domain_name" for match in ctx.campaign_matches):
         evidence.append(EvidenceItem(type="rule", text_vi="Có tên miền trùng mẫu với các địa chỉ đã được báo cáo trong danh sách lừa đảo."))
+    if any(match.basis == "page_content" for match in ctx.campaign_matches):
+        evidence.append(EvidenceItem(type="page", text_vi="Trang đích có tiêu đề và yêu cầu nhạy cảm giống các trang lừa đảo đã xác minh."))
+    if any(match.basis == "shared_landing" for match in ctx.campaign_matches):
+        evidence.append(EvidenceItem(type="page", text_vi="Địa chỉ và nội dung hiển thị của trang đích trùng với trang mà các link lừa đảo đã xác minh dẫn tới."))
     if ctx.community_reports:
         evidence.append(EvidenceItem(type="rule", text_vi="Có đường link trùng với báo cáo đã được xác minh trên PhishTank."))
     for f in sorted(ctx.mismatch_findings, key=lambda f: -abs(f.weight)):
