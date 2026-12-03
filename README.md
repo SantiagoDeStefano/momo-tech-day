@@ -287,6 +287,15 @@ python eval/run.py --split test
 python eval/run.py --split test --llm --message-llm
 ```
 
+```bash
+python eval/run.py --split dev --link-only
+```
+
+- `--link-only` sends only the link (or only the QR image), no message: the user who pastes a bare link. Records without a
+  link are dropped. It also prints how often the user gets "Chưa đủ thông tin" instead of a verdict. Dev, offline
+  (no page inspection, no RDAP, so a lower bound): of 478 scam links, 76 reach caution and 402 get "send me the message";
+  4 of 380 legit links reach caution. The cross-check needs the message, so link-only is the URL rules alone. Not run on test.
+
 - `build_dataset.py` writes `eval/datasets/{dev,test}.jsonl` and QR images. The test set is **frozen**: `eval/run.py` refuses
   to run if `test.jsonl` no longer matches `eval/datasets/test.sha256`.
 - Splits follow PhishVN's split, grouped by registrable domain: dev ← PhishVN val, test ← PhishVN test. The blocklist snapshot

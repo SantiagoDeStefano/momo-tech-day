@@ -63,7 +63,12 @@ def load(split: str) -> list[dict]:
     return [json.loads(ln) for ln in p.read_text(encoding="utf-8").splitlines() if ln.strip()]
 
 
-def to_inputs(r: dict) -> list[dict]:
+def to_inputs(r: dict, link_only: bool = False) -> list[dict]:
+    """link_only: what a user sends when they paste just the link (or just the QR image), no message."""
+    if link_only:
+        if r["input_mode"] == "qr":
+            return [{"type": "image", "value": base64.b64encode((ROOT / r["qr_image_path"]).read_bytes()).decode()}]
+        return [{"type": "text", "value": r["url"]}]
     inputs = [{"type": "text", "value": r["message_text"]}]
     if r["input_mode"] == "qr":
         inputs.append({"type": "image", "value": base64.b64encode((ROOT / r["qr_image_path"]).read_bytes()).decode()})
@@ -121,7 +126,7 @@ def level(sc: float, th: dict) -> str:
 
 
 # ---------------------------------------------------------------- run
-async def predict_all(recs, live: bool, use_llm: bool, message_llm: bool, conc: int = 8):
+async def predict_all(recs, live: bool, use_llm: bool, message_llm: bool, conc: int = 8, link_only: bool = False):
     sem = asyncio.Semaphore(conc)
     out = [None] * len(recs)
 
@@ -131,10 +136,10 @@ async def predict_all(recs, live: bool, use_llm: bool, message_llm: bool, conc: 
 
     async def one(i, r):
         async with sem:
-            v = await orchestrator.run(to_inputs(r), live=live, use_llm=use_llm, use_ocr=use_ocr, use_campaigns=False)
+            v = await orchestrator.run(to_inputs(r, link_only), live=live, use_llm=use_llm, use_ocr=use_ocr, use_campaigns=False)
             msg_llm = None
             if message_llm:
-                msg_llm = await judge.message_only_score(CheckContext(message_text=r["message_text"]))
+                msg_llm = await judge.message_only_score(CheckContext(message_text=r["url"] if link_only else r["message_text"]))
             out[i] = {
                 "id": r["id"], "rules": [f.rule for f in v.findings], "final_score": v.score,
                 "risk_level": v.risk_level, "claims": v.claims.model_dump() if v.claims else None,
@@ -247,12 +252,15 @@ def compute(recs, preds, weights, th, use_llm, message_llm, known_frac_rows=None
     return rep, scores
 
 
-async def run_eval(split="test", limit=None, live=False, use_llm=False, message_llm=False, write=True, weights=None, seed=0):
+async def run_eval(split="test", limit=None, live=False, use_llm=False, message_llm=False, write=True, weights=None, seed=0,
+                   link_only=False):
     recs = load(split)
+    if link_only:  # records with no link or QR have nothing to paste in this configuration
+        recs = [r for r in recs if r.get("url") or r["input_mode"] == "qr"]
     if limit:
         recs = random.Random(seed).sample(recs, min(limit, len(recs)))
     t0 = time.time()
-    preds = await predict_all(recs, live, use_llm, message_llm)
+    preds = await predict_all(recs, live, use_llm, message_llm, link_only=link_only)
     weights = weights or load_yaml("weights.yaml")
     th = load_yaml("thresholds.yaml")
     rng = random.Random(1)
@@ -261,10 +269,17 @@ async def run_eval(split="test", limit=None, live=False, use_llm=False, message_
     rep, scores = compute(recs, preds, weights, th, use_llm, message_llm, known)
     if message_llm:
         rep["message_llm_unanswered"] = sum(1 for p in preds if p["message_llm_score"] is None)
-    rep["meta"] = {"split": split, "llm": use_llm, "message_llm": message_llm, "live_lookups": live,
+    if link_only:
+        # What the user actually sees: how often the answer is "send me the message" instead of a verdict.
+        lv = {lab: {} for lab in ("scam", "legit")}
+        for r, p in zip(recs, preds):
+            d = lv[r["label"]]
+            d[p["risk_level"]] = d.get(p["risk_level"], 0) + 1
+        rep["levels_by_label"] = lv
+    rep["meta"] = {"split": split, "link_only": link_only, "llm": use_llm, "message_llm": message_llm, "live_lookups": live,
                    "seconds": round(time.time() - t0, 1), "weights": weights, "thresholds": th}
     if write:
-        tag = f"{split}_{'llm' if use_llm else 'heuristic'}"
+        tag = f"{split}_{'llm' if use_llm else 'heuristic'}{'_linkonly' if link_only else ''}"
         d = REPORTS / tag
         d.mkdir(parents=True, exist_ok=True)
         (d / "report.json").write_text(json.dumps(rep, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -279,7 +294,7 @@ async def run_eval(split="test", limit=None, live=False, use_llm=False, message_
 
 
 def print_table(rep):
-    print(f"\n{rep['meta']['split']}  n={rep['n']} (scam {rep['n_scam']}, legit {rep['n_legit']})  llm={rep['meta']['llm']}")
+    print(f"\n{rep['meta']['split']}{' LINK ONLY' if rep['meta'].get('link_only') else ''}  n={rep['n']} (scam {rep['n_scam']}, legit {rep['n_legit']})  llm={rep['meta']['llm']}")
     print(f"{'arm':16} {'TPR':>6} {'FPR':>6} {'Prec':>6} {'F1':>6} {'TPR@1%':>7} {'TPR@5%':>7} {'AUC':>6}")
     for arm in ARM_ORDER:
         a = rep["arms"][arm]
@@ -303,9 +318,12 @@ def main():
     ap.add_argument("--message-llm", action="store_true", help="message_only arm = LLM classifier (extra call per record)")
     ap.add_argument("--live", action="store_true", help="live RDAP / Safe Browsing / sandbox lookups")
     ap.add_argument("--limit", type=int)
+    ap.add_argument("--link-only", action="store_true", help="send only the link / QR image, no message text")
     a = ap.parse_args()
-    rep = asyncio.run(run_eval(a.split, a.limit, a.live, a.llm, a.message_llm))
+    rep = asyncio.run(run_eval(a.split, a.limit, a.live, a.llm, a.message_llm, link_only=a.link_only))
     print_table(rep)
+    if "levels_by_label" in rep:
+        print("\nverdict shown to the user:", json.dumps(rep["levels_by_label"], ensure_ascii=False))
     print(f"\nreport: {rep['meta'].get('report_dir')}/report.html  ({rep['meta']['seconds']}s)")
 
 

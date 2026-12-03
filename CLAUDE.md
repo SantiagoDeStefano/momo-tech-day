@@ -21,6 +21,7 @@ pytest tests/test_pipeline.py::test_homoglyph_domain_detected   # single test
 python eval/run.py --split dev                   # offline eval (heuristic claims); writes eval/reports/<split>_<mode>/
 python eval/tune.py                              # re-tunes api/config/weights.yaml from DEV only
 python eval/run.py --split test                  # frozen test set; add --llm [--message-llm] for Claude, --live for RDAP/GSB
+python eval/run.py --split dev --link-only         # bare link / QR only, no message text
 ```
 
 `web` has `npm run dev` (Vite) for UI work. Dataset rebuild: `eval/download_phishvn.sh`, `eval/build_blocklist.py`, `eval/build_dataset.py`. `docker compose up` runs the API and the sandbox fetcher together.

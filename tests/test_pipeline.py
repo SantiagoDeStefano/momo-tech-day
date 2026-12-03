@@ -270,3 +270,10 @@ def test_bare_link_that_already_scores_caution_shows_caution_and_still_asks_for_
     assert v.risk_level == "caution" and v.follow_up_question
     ctx2 = CheckContext(urls=[normalize_url("http://x.example.top/")])
     assert verdict.assemble(ctx2, 0.1).risk_level == "insufficient"
+
+
+def test_eval_link_only_config_sends_just_the_link():
+    from eval.run import to_inputs
+    r = {"message_text": "Vietcombank: xác thực tại vcb-x.top", "url": "vcb-x.top", "input_mode": "link", "qr_image_path": None}
+    assert to_inputs(r, link_only=True) == [{"type": "text", "value": "vcb-x.top"}]
+    assert to_inputs(r)[0]["value"] == r["message_text"]
