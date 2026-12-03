@@ -211,3 +211,12 @@ def test_eval_derived_arm_scores_match_orchestrator(arm):
     full = run(text)
     direct = run(text, arm=arm)
     assert abs(score([f.rule for f in full.findings], w, ARM_RULES[arm]) - direct.score) < 1e-9
+
+
+def test_foreign_brand_impersonation_is_caught_and_the_real_brand_is_not():
+    """Hand-tested miss: the registry was Vietnamese-only, so a fake Spotify renewal link scored "likely safe"."""
+    fake = run("Tài khoản Spotify của bạn sắp hết hạn, gia hạn Premium tại https://spotifypremiumm.com.in/")
+    assert fake.risk_level == "danger"
+    assert {"ORG_DOMAIN_MISMATCH", "BRAND_LOOKALIKE"} <= {f.rule for f in fake.findings}
+    real = run("Spotify: gói Premium của bạn đã gia hạn. Quản lý tại https://www.spotify.com/account")
+    assert real.risk_level == "likely_safe"

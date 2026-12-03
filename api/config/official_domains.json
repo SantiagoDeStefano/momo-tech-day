@@ -1,5 +1,5 @@
 {
-  "_note": "Hand-curated registry of Vietnamese organisations -> verified registrable domains. 'tokens' are brand strings used to spot lookalike domains (tokens shorter than 5 chars only match a whole domain label part). 'aliases' are names a message may use. 'suffixes' grant ownership of any host ending with them. Verify every entry before production use; last reviewed 2026-11.",
+  "_note": "Hand-curated registry of Vietnamese organisations -> verified registrable domains. 'tokens' are brand strings used to spot lookalike domains (tokens shorter than 5 chars only match a whole domain label part). 'aliases' are names a message may use. 'suffixes' grant ownership of any host ending with them. Verify every entry before production use; last reviewed 2026-11. International brands commonly impersonated in Vietnam (Spotify, Microsoft, PayPal, Telegram, Instagram, Binance) were added 2026-12 from well-known public domains, not cross-checked against each company's own pages.",
   "orgs": [
     {"id": "vietcombank", "name": "Vietcombank", "category": "bank", "aliases": ["vietcombank", "vcb", "ngân hàng ngoại thương"], "domains": ["vietcombank.com.vn"], "tokens": ["vietcombank", "vcb"]},
     {"id": "vietinbank", "name": "VietinBank", "category": "bank", "aliases": ["vietinbank", "viettinbank", "ngân hàng công thương"], "domains": ["vietinbank.vn"], "tokens": ["vietinbank", "viettinbank", "vietin"]},
@@ -84,6 +84,12 @@
     {"id": "steam", "name": "Steam", "category": "gaming", "aliases": ["steam"], "domains": ["steampowered.com", "steamcommunity.com"], "tokens": ["steam"]},
     {"id": "vietnamairlines", "name": "Vietnam Airlines", "category": "other", "aliases": ["vietnam airlines"], "domains": ["vietnamairlines.com"], "tokens": ["vietnamairlines"]},
     {"id": "vietjet", "name": "Vietjet Air", "category": "other", "aliases": ["vietjet"], "domains": ["vietjetair.com"], "tokens": ["vietjet"]},
-    {"id": "petrolimex", "name": "Petrolimex", "category": "other", "aliases": ["petrolimex"], "domains": ["petrolimex.com.vn"], "tokens": ["petrolimex"]}
+    {"id": "petrolimex", "name": "Petrolimex", "category": "other", "aliases": ["petrolimex"], "domains": ["petrolimex.com.vn"], "tokens": ["petrolimex"]},
+    {"id": "spotify", "name": "Spotify", "category": "social", "aliases": ["spotify"], "domains": ["spotify.com", "spotify.link", "scdn.co"], "tokens": ["spotify"]},
+    {"id": "microsoft", "name": "Microsoft", "category": "social", "aliases": ["microsoft", "outlook", "hotmail", "office 365", "microsoft 365"], "domains": ["microsoft.com", "live.com", "outlook.com", "office.com", "microsoftonline.com", "hotmail.com", "msn.com", "microsoft365.com"], "tokens": ["microsoft", "outlook", "hotmail"]},
+    {"id": "paypal", "name": "PayPal", "category": "ewallet", "aliases": ["paypal"], "domains": ["paypal.com", "paypal.me"], "tokens": ["paypal"]},
+    {"id": "telegram", "name": "Telegram", "category": "social", "aliases": ["telegram"], "domains": ["telegram.org", "t.me", "telegram.me"], "tokens": ["telegram"]},
+    {"id": "instagram", "name": "Instagram", "category": "social", "aliases": ["instagram"], "domains": ["instagram.com", "instagr.am"], "tokens": ["instagram"]},
+    {"id": "binance", "name": "Binance", "category": "other", "aliases": ["binance"], "domains": ["binance.com"], "tokens": ["binance"]}
   ]
 }

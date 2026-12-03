@@ -118,6 +118,10 @@ text / link / image ─▶ ingest (QR decode · local Vietnamese OCR or vision L
   while leaving the redirect destination unverified. [Green SM partnership announcement](https://www.greensm.com/vn-vi/news/mobifone-va-xanh-sm-ky-ket-hop-tac-chien-luoc-thuc-day-he-sinh-thai-so-va-dich-vu-di-chuyen-thong-minh) ·
   [CellphoneS use of cps.onl](https://cellphones.com.vn/uu-dai-sinh-vien-hoc-sinh/laptop)
 - MobiFone also publishes `mobifonemoney.vn` as the official website for its MobiFone Money service, including its app download page. [MobiFone Money service page](https://www.mobifone.vn/dich-vu-di-dong/dich-vu/mobifone-money-MobiFone%20Money) · [App download page](https://mobifonemoney.vn/tai-ve)
+- The registry also lists international brands that scammers in Vietnam commonly impersonate: Facebook, Google, Apple, Netflix,
+  Steam, and since 2026-12 Spotify, Microsoft, PayPal, Telegram, Instagram and Binance. Those six came from well-known public domains
+  after a hand test (a fake Spotify renewal link scored "likely safe" because no Spotify entry existed), and dev metrics were
+  unchanged to four decimals; the frozen test set was not re-run.
 - Weights, thresholds and verification steps live in `api/config/*.yaml`. `eval/tune.py` rewrites the weights from dev only.
 
 ## Page inspection
