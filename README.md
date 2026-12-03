@@ -30,6 +30,38 @@ dev for that arm alone. Claims came from the **offline heuristic extractor** (no
 - Official↔lookalike swap pairs (same message, only the domain changes): 100% correct, including lookalikes with **no brand
   token** (URL-only gets 20% of those).
 
+## Results with an LLM in the loop (frozen test set)
+
+Same frozen test set, but claims come from **gpt-oss-120b on Amazon Bedrock**, and the `message_only`
+arm is now *that model's own verdict from the message text alone* — the "a chat LLM can already do this"
+baseline. Report: [`eval/reports/test_llm/report.html`](eval/reports/test_llm/report.html).
+
+| Arm | TPR | FPR | TPR @ 5% FPR | TPR @ 1% FPR | AUC |
+|---|---|---|---|---|---|
+| URL lookup only | 30.0% | 0.8% | 30.0% | — | 0.647 |
+| **gpt-oss-120b on the message alone** | 99.8% | **43.6%** | 52.9% | 9.3% | 0.946 |
+| URL + message, no cross-check | 47.5% | 1.3% | 64.6% | — | 0.930 |
+| **Cross-check (full)** | 87.4% | **1.0%** | **91.2%** | **87.4%** | 0.953 |
+
+**The LLM alone is a good detector and an unusable product.** It catches almost every scam, but it also
+calls **43.6% of legitimate messages** scams (335 of 912) — more than half of real messages from banks,
+shippers and friends would get a red warning. Held to a 1% false-alarm rate it catches **9.3%**, against
+cross-check's **87.4%**. Ranking ability is close (AUC 0.946 vs 0.953); the difference is that the LLM's
+scores do not separate at a usable threshold, while the rule score does.
+
+**Where the LLM is structurally blind.** On the 180 official↔lookalike swap pairs — same message text,
+only the domain differs — the LLM flags **100% of the scams and 98.9% of the legitimate twins**: it cannot
+tell them apart, because the text is identical and it never checks the destination. Cross-check: 100% TPR
+at 8.9% FPR. Per-pair accuracy on lookalikes carrying no brand token: **3.3% (LLM) vs 86.7% (cross-check)**.
+The LLM also contradicts itself on **44.7%** of link-vs-QR twins of the same URL (cross-check: 6.0%).
+
+**Where the LLM is better.** On the OTP control pairs (a legitimate link plus "send me your OTP") it gets
+70% vs cross-check's 35%: that scam lives entirely in the text, and our weights under-score it.
+
+So the defensible claim is not "an LLM cannot do this". It is: *an LLM is a strong claim extractor and a
+poor verdict maker, because the evidence it needs is not in the text.* We use it for the first job and get
+the decision from the destination check.
+
 **Read before quoting these numbers:**
 1. Most scam messages are built from templates the team wrote from public advisories, and the heuristic extractor was written by
    the same team. That is optimistic. The **`paraphrase`** subset (third-party scam texts from PhishVN, no org named) is the honest
@@ -38,7 +70,12 @@ dev for that arm alone. Claims came from the **offline heuristic extractor** (no
    that name an org is unknown. The gain is concentrated in exactly those cases.
 3. Two bugs (sender resolution, link text leaking into claims) were found while reading test errors, then fixed. Numbers above are after the fix.
 4. No scam domain in test is on the blocklist snapshot (held out by design). The report includes a sensitivity table for 25% / 50% coverage.
-5. The LLM run (`--llm`) has not been run yet. It needs Bedrock credentials.
+5. The LLM run is the section above, on gpt-oss-120b (the hackathon AWS account cannot reach Anthropic
+   models on Bedrock). The offline table is unchanged and still the one to cite for the rule engine alone.
+   Two caveats on the LLM baseline: (a) the model emits coarse probabilities (41 distinct values, clustered
+   at 0.96/0.92/0.10), so `TPR @ fixed FPR` for that arm is sensitive to where a cluster falls — it reads
+   52.9% on test but 11.3% on dev, and the AUC (0.946 / 0.866) is the stabler comparison; (b) 12 of 1,786
+   classifier calls returned no answer even after a retry and are scored 0.5, neither scam nor safe.
 6. **Three changes were made after the numbers above were first produced:** the `URGENT_UNKNOWN_LINK` rule, a heuristic pattern for
    "xác nhận thanh toán/giao dịch", and the SCB registry entry. They were prompted by hand-tested messages, not by reading test errors
    (a polite payment scam naming no organisation was labelled "likely safe"), and checked on dev first (offline: TPR 87.7% → 87.9%, FPR
@@ -46,6 +83,11 @@ dev for that arm alone. Claims came from the **offline heuristic extractor** (no
    was then re-run once on 2026-11-27 and **every figure in the table above is unchanged** (the new rule fired on 46 test records without
    changing any verdict at the caution line). The freeze check now hashes the file with CRLF normalised, because git on Windows rewrites
    line endings and made the byte hash differ even though the content is identical to the frozen version.
+7. **The frozen test set was re-run twice on 2026-12-03**, once per `--llm` configuration: the offline figures
+   were not recomputed and no rule, weight or threshold was changed for either run. The first LLM run was
+   discarded: 81 of its baseline classifier calls returned nothing and the harness scored a missing answer as
+   0.0 ("safe"), handing the `message_only` arm a free miss on 70 scams and overstating our advantage. The
+   client now retries once and an unanswered call scores 0.5; the table above is the corrected run.
 
 ## How it works
 

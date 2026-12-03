@@ -1,0 +1,693 @@
+{
+ "n": 1786,
+ "n_scam": 873,
+ "n_legit": 913,
+ "arms": {
+  "url_only": {
+   "default": {
+    "tpr": 0.30011454753722794,
+    "fpr": 0.007667031763417305,
+    "precision": 0.9739776951672863,
+    "f1": 0.45884413309982486,
+    "tp": 262,
+    "fp": 7
+   },
+   "danger_only": {
+    "tpr": 0.016036655211912942,
+    "fpr": 0.0,
+    "precision": 1.0,
+    "f1": 0.03156708004509583,
+    "tp": 14,
+    "fp": 0
+   },
+   "tpr_at_fpr_1": {
+    "tpr": 0.30011454753722794,
+    "fpr": 0.007667031763417305,
+    "threshold": 0.4
+   },
+   "tpr_at_fpr_5": {
+    "tpr": 0.30011454753722794,
+    "fpr": 0.007667031763417305,
+    "threshold": 0.4
+   },
+   "auc": 0.6465399241451906
+  },
+  "message_only": {
+   "default": {
+    "tpr": 0.997709049255441,
+    "fpr": 0.4359255202628697,
+    "precision": 0.6863672182821119,
+    "f1": 0.8132586367880486,
+    "tp": 871,
+    "fp": 398
+   },
+   "danger_only": {
+    "tpr": 0.983963344788087,
+    "fpr": 0.2683461117196057,
+    "precision": 0.7780797101449275,
+    "f1": 0.8689934243803744,
+    "tp": 859,
+    "fp": 245
+   },
+   "tpr_at_fpr_1": {
+    "tpr": 0.09278350515463918,
+    "fpr": 0.0032858707557502738,
+    "threshold": 0.97
+   },
+   "tpr_at_fpr_5": {
+    "tpr": 0.5292096219931272,
+    "fpr": 0.047097480832420595,
+    "threshold": 0.94
+   },
+   "auc": 0.9462454629514622
+  },
+  "union_no_cross": {
+   "default": {
+    "tpr": 0.4753722794959908,
+    "fpr": 0.013143483023001095,
+    "precision": 0.9718969555035128,
+    "f1": 0.6384615384615384,
+    "tp": 415,
+    "fp": 12
+   },
+   "danger_only": {
+    "tpr": 0.20962199312714777,
+    "fpr": 0.0,
+    "precision": 1.0,
+    "f1": 0.3465909090909091,
+    "tp": 183,
+    "fp": 0
+   },
+   "tpr_at_fpr_1": {
+    "tpr": 0.3631156930126002,
+    "fpr": 0.0032858707557502738,
+    "threshold": 0.55
+   },
+   "tpr_at_fpr_5": {
+    "tpr": 0.6460481099656358,
+    "fpr": 0.04819277108433735,
+    "threshold": 0.3
+   },
+   "auc": 0.930258992859912
+  },
+  "crosscheck": {
+   "default": {
+    "tpr": 0.8739977090492554,
+    "fpr": 0.009857612267250822,
+    "precision": 0.9883419689119171,
+    "f1": 0.9276595744680851,
+    "tp": 763,
+    "fp": 9
+   },
+   "danger_only": {
+    "tpr": 0.7743413516609393,
+    "fpr": 0.001095290251916758,
+    "precision": 0.9985228951255539,
+    "f1": 0.8722580645161291,
+    "tp": 676,
+    "fp": 1
+   },
+   "tpr_at_fpr_1": {
+    "tpr": 0.8739977090492554,
+    "fpr": 0.009857612267250822,
+    "threshold": 0.4
+   },
+   "tpr_at_fpr_5": {
+    "tpr": 0.9117983963344788,
+    "fpr": 0.02628696604600219,
+    "threshold": 0.15
+   },
+   "auc": 0.9525066840307184
+  }
+ },
+ "crosscheck_vs_url_only_tpr@5%fpr": {
+  "mean": 0.6126663007926249,
+  "ci95": [
+   0.5820895522388061,
+   0.6461538461538462
+  ]
+ },
+ "crosscheck_vs_union_tpr@5%fpr": {
+  "mean": 0.2913445435006631,
+  "ci95": [
+   0.2400960384153662,
+   0.4345307068366165
+  ]
+ },
+ "by_scenario": {
+  "bank": {
+   "n": 398,
+   "n_scam": 279,
+   "url_only": {
+    "tpr": 0.32616487455197135,
+    "fpr": 0.0
+   },
+   "message_only": {
+    "tpr": 1.0,
+    "fpr": 0.5462184873949579
+   },
+   "union_no_cross": {
+    "tpr": 0.5878136200716846,
+    "fpr": 0.05042016806722689
+   },
+   "crosscheck": {
+    "tpr": 0.899641577060932,
+    "fpr": 0.025210084033613446
+   }
+  },
+  "e-commerce": {
+   "n": 152,
+   "n_scam": 115,
+   "url_only": {
+    "tpr": 0.3130434782608696,
+    "fpr": 0.0
+   },
+   "message_only": {
+    "tpr": 0.9826086956521739,
+    "fpr": 0.4594594594594595
+   },
+   "union_no_cross": {
+    "tpr": 0.6,
+    "fpr": 0.05405405405405406
+   },
+   "crosscheck": {
+    "tpr": 0.8521739130434782,
+    "fpr": 0.08108108108108109
+   }
+  },
+  "neutral": {
+   "n": 500,
+   "n_scam": 0,
+   "url_only": {
+    "tpr": 0.0,
+    "fpr": 0.014
+   },
+   "message_only": {
+    "tpr": 0.0,
+    "fpr": 0.35
+   },
+   "union_no_cross": {
+    "tpr": 0.0,
+    "fpr": 0.0
+   },
+   "crosscheck": {
+    "tpr": 0.0,
+    "fpr": 0.0
+   }
+  },
+  "reward": {
+   "n": 236,
+   "n_scam": 236,
+   "url_only": {
+    "tpr": 0.2457627118644068,
+    "fpr": 0.0
+   },
+   "message_only": {
+    "tpr": 1.0,
+    "fpr": 0.0
+   },
+   "union_no_cross": {
+    "tpr": 0.3135593220338983,
+    "fpr": 0.0
+   },
+   "crosscheck": {
+    "tpr": 0.9533898305084746,
+    "fpr": 0.0
+   }
+  },
+  "shipper": {
+   "n": 126,
+   "n_scam": 91,
+   "url_only": {
+    "tpr": 0.2857142857142857,
+    "fpr": 0.0
+   },
+   "message_only": {
+    "tpr": 1.0,
+    "fpr": 0.8285714285714286
+   },
+   "union_no_cross": {
+    "tpr": 0.37362637362637363,
+    "fpr": 0.0
+   },
+   "crosscheck": {
+    "tpr": 0.8351648351648352,
+    "fpr": 0.0
+   }
+  },
+  "social": {
+   "n": 33,
+   "n_scam": 22,
+   "url_only": {
+    "tpr": 0.2727272727272727,
+    "fpr": 0.0
+   },
+   "message_only": {
+    "tpr": 1.0,
+    "fpr": 0.6363636363636364
+   },
+   "union_no_cross": {
+    "tpr": 0.5,
+    "fpr": 0.09090909090909091
+   },
+   "crosscheck": {
+    "tpr": 0.6818181818181818,
+    "fpr": 0.0
+   }
+  },
+  "tax/gov": {
+   "n": 278,
+   "n_scam": 88,
+   "url_only": {
+    "tpr": 0.3977272727272727,
+    "fpr": 0.0
+   },
+   "message_only": {
+    "tpr": 1.0,
+    "fpr": 0.45263157894736844
+   },
+   "union_no_cross": {
+    "tpr": 0.4659090909090909,
+    "fpr": 0.015789473684210527
+   },
+   "crosscheck": {
+    "tpr": 0.75,
+    "fpr": 0.015789473684210527
+   }
+  },
+  "telecom": {
+   "n": 63,
+   "n_scam": 42,
+   "url_only": {
+    "tpr": 0.23809523809523808,
+    "fpr": 0.0
+   },
+   "message_only": {
+    "tpr": 1.0,
+    "fpr": 0.9047619047619048
+   },
+   "union_no_cross": {
+    "tpr": 0.5238095238095238,
+    "fpr": 0.0
+   },
+   "crosscheck": {
+    "tpr": 0.7619047619047619,
+    "fpr": 0.0
+   }
+  }
+ },
+ "by_kind": {
+  "control_otp": {
+   "n": 80,
+   "n_scam": 40,
+   "url_only": {
+    "tpr": 0.0,
+    "fpr": 0.0
+   },
+   "message_only": {
+    "tpr": 1.0,
+    "fpr": 0.3
+   },
+   "union_no_cross": {
+    "tpr": 0.35,
+    "fpr": 0.0
+   },
+   "crosscheck": {
+    "tpr": 0.35,
+    "fpr": 0.0
+   }
+  },
+  "control_swap": {
+   "n": 180,
+   "n_scam": 90,
+   "url_only": {
+    "tpr": 0.6333333333333333,
+    "fpr": 0.0
+   },
+   "message_only": {
+    "tpr": 1.0,
+    "fpr": 0.9888888888888889
+   },
+   "union_no_cross": {
+    "tpr": 0.7333333333333333,
+    "fpr": 0.13333333333333333
+   },
+   "crosscheck": {
+    "tpr": 1.0,
+    "fpr": 0.08888888888888889
+   }
+  },
+  "gov_org": {
+   "n": 168,
+   "n_scam": 0,
+   "url_only": {
+    "tpr": 0.0,
+    "fpr": 0.0
+   },
+   "message_only": {
+    "tpr": 0.0,
+    "fpr": 0.4107142857142857
+   },
+   "union_no_cross": {
+    "tpr": 0.0,
+    "fpr": 0.0
+   },
+   "crosscheck": {
+    "tpr": 0.0,
+    "fpr": 0.005952380952380952
+   }
+  },
+  "neutral_share": {
+   "n": 500,
+   "n_scam": 0,
+   "url_only": {
+    "tpr": 0.0,
+    "fpr": 0.014
+   },
+   "message_only": {
+    "tpr": 0.0,
+    "fpr": 0.35
+   },
+   "union_no_cross": {
+    "tpr": 0.0,
+    "fpr": 0.0
+   },
+   "crosscheck": {
+    "tpr": 0.0,
+    "fpr": 0.0
+   }
+  },
+  "official_org": {
+   "n": 115,
+   "n_scam": 0,
+   "url_only": {
+    "tpr": 0.0,
+    "fpr": 0.0
+   },
+   "message_only": {
+    "tpr": 0.0,
+    "fpr": 0.4608695652173913
+   },
+   "union_no_cross": {
+    "tpr": 0.0,
+    "fpr": 0.0
+   },
+   "crosscheck": {
+    "tpr": 0.0,
+    "fpr": 0.0
+   }
+  },
+  "otp_nolink": {
+   "n": 40,
+   "n_scam": 40,
+   "url_only": {
+    "tpr": 0.0,
+    "fpr": 0.0
+   },
+   "message_only": {
+    "tpr": 1.0,
+    "fpr": 0.0
+   },
+   "union_no_cross": {
+    "tpr": 0.725,
+    "fpr": 0.0
+   },
+   "crosscheck": {
+    "tpr": 0.725,
+    "fpr": 0.0
+   }
+  },
+  "paraphrase": {
+   "n": 166,
+   "n_scam": 166,
+   "url_only": {
+    "tpr": 0.23493975903614459,
+    "fpr": 0.0
+   },
+   "message_only": {
+    "tpr": 0.9939759036144579,
+    "fpr": 0.0
+   },
+   "union_no_cross": {
+    "tpr": 0.3433734939759036,
+    "fpr": 0.0
+   },
+   "crosscheck": {
+    "tpr": 0.6265060240963856,
+    "fpr": 0.0
+   }
+  },
+  "phishvn_url": {
+   "n": 537,
+   "n_scam": 537,
+   "url_only": {
+    "tpr": 0.3091247672253259,
+    "fpr": 0.0
+   },
+   "message_only": {
+    "tpr": 0.9981378026070763,
+    "fpr": 0.0
+   },
+   "union_no_cross": {
+    "tpr": 0.46368715083798884,
+    "fpr": 0.0
+   },
+   "crosscheck": {
+    "tpr": 0.9795158286778398,
+    "fpr": 0.0
+   }
+  }
+ },
+ "controls": {
+  "url_only": {
+   "link_vs_qr_disagreement": 0.0,
+   "link_vs_qr_pairs": 150,
+   "swap_pair_accuracy": {
+    "swap_synthetic_lookalike": 0.85,
+    "swap_nobrand_real_phish": 0.2
+   },
+   "otp_pair_accuracy": 0.0
+  },
+  "message_only": {
+   "link_vs_qr_disagreement": 0.44666666666666666,
+   "link_vs_qr_pairs": 150,
+   "swap_pair_accuracy": {
+    "swap_synthetic_lookalike": 0.0,
+    "swap_nobrand_real_phish": 0.03333333333333333
+   },
+   "otp_pair_accuracy": 0.7
+  },
+  "union_no_cross": {
+   "link_vs_qr_disagreement": 0.06,
+   "link_vs_qr_pairs": 150,
+   "swap_pair_accuracy": {
+    "swap_synthetic_lookalike": 0.8333333333333334,
+    "swap_nobrand_real_phish": 0.2
+   },
+   "otp_pair_accuracy": 0.35
+  },
+  "crosscheck": {
+   "link_vs_qr_disagreement": 0.06,
+   "link_vs_qr_pairs": 150,
+   "swap_pair_accuracy": {
+    "swap_synthetic_lookalike": 0.9333333333333333,
+    "swap_nobrand_real_phish": 0.8666666666666667
+   },
+   "otp_pair_accuracy": 0.35
+  }
+ },
+ "ablation": {
+  "base_tpr_at_fpr_5": 0.9117983963344788,
+  "base_default": {
+   "tpr": 0.8694158075601375,
+   "fpr": 0.004381161007667032,
+   "precision": 0.9947575360419397,
+   "f1": 0.927872860635697,
+   "tp": 759,
+   "fp": 4
+  },
+  "rules": {
+   "BLOCKLISTED": {
+    "fired": 0,
+    "tpr_at_fpr_5": 0.9117983963344788,
+    "delta_tpr_at_fpr_5": 0.0,
+    "tpr": 0.8694158075601375,
+    "fpr": 0.004381161007667032,
+    "delta_tpr": 0.0,
+    "delta_fpr": 0.0
+   },
+   "BRAND_IN_SUBDOMAIN": {
+    "fired": 72,
+    "tpr_at_fpr_5": 0.9060710194730813,
+    "delta_tpr_at_fpr_5": -0.00572737686139746,
+    "tpr": 0.8602520045819015,
+    "fpr": 0.004381161007667032,
+    "delta_tpr": -0.009163802978235935,
+    "delta_fpr": 0.0
+   },
+   "BRAND_LOOKALIKE": {
+    "fired": 168,
+    "tpr_at_fpr_5": 0.9083619702176403,
+    "delta_tpr_at_fpr_5": -0.0034364261168384758,
+    "tpr": 0.86368843069874,
+    "fpr": 0.004381161007667032,
+    "delta_tpr": -0.00572737686139746,
+    "delta_fpr": 0.0
+   },
+   "CREDENTIALS_ON_EXTERNAL": {
+    "fired": 392,
+    "tpr_at_fpr_5": 0.9117983963344788,
+    "delta_tpr_at_fpr_5": 0.0,
+    "tpr": 0.8041237113402062,
+    "fpr": 0.004381161007667032,
+    "delta_tpr": -0.06529209621993126,
+    "delta_fpr": 0.0
+   },
+   "FEE_TO_RECEIVE": {
+    "fired": 63,
+    "tpr_at_fpr_5": 0.9117983963344788,
+    "delta_tpr_at_fpr_5": 0.0,
+    "tpr": 0.8258877434135166,
+    "fpr": 0.004381161007667032,
+    "delta_tpr": -0.043528064146620915,
+    "delta_fpr": 0.0
+   },
+   "HOMOGLYPH_DOMAIN": {
+    "fired": 0,
+    "tpr_at_fpr_5": 0.9117983963344788,
+    "delta_tpr_at_fpr_5": 0.0,
+    "tpr": 0.8694158075601375,
+    "fpr": 0.004381161007667032,
+    "delta_tpr": 0.0,
+    "delta_fpr": 0.0
+   },
+   "NEW_DOMAIN": {
+    "fired": 0,
+    "tpr_at_fpr_5": 0.9117983963344788,
+    "delta_tpr_at_fpr_5": 0.0,
+    "tpr": 0.8694158075601375,
+    "fpr": 0.004381161007667032,
+    "delta_tpr": 0.0,
+    "delta_fpr": 0.0
+   },
+   "OFFICIAL_DOMAIN_MATCH": {
+    "fired": 379,
+    "tpr_at_fpr_5": 0.8751431844215349,
+    "delta_tpr_at_fpr_5": -0.03665521191294385,
+    "tpr": 0.870561282932417,
+    "fpr": 0.044906900328587074,
+    "delta_tpr": 0.001145475372279492,
+    "delta_fpr": 0.040525739320920046
+   },
+   "ORG_DOMAIN_MISMATCH": {
+    "fired": 405,
+    "tpr_at_fpr_5": 0.8923253150057274,
+    "delta_tpr_at_fpr_5": -0.019473081328751363,
+    "tpr": 0.8132875143184422,
+    "fpr": 0.0032858707557502738,
+    "delta_tpr": -0.056128293241695326,
+    "delta_fpr": -0.001095290251916758
+   },
+   "OTP_IN_CHAT": {
+    "fired": 42,
+    "tpr_at_fpr_5": 0.8980526918671249,
+    "delta_tpr_at_fpr_5": -0.013745704467353903,
+    "tpr": 0.8213058419243986,
+    "fpr": 0.004381161007667032,
+    "delta_tpr": -0.04810996563573888,
+    "delta_fpr": 0.0
+   },
+   "REWARD_LINK": {
+    "fired": 239,
+    "tpr_at_fpr_5": 0.843069873997709,
+    "delta_tpr_at_fpr_5": -0.06872852233676974,
+    "tpr": 0.7800687285223368,
+    "fpr": 0.001095290251916758,
+    "delta_tpr": -0.0893470790378007,
+    "delta_fpr": -0.0032858707557502738
+   },
+   "SENSITIVE_REQUEST": {
+    "fired": 690,
+    "tpr_at_fpr_5": 0.8820160366552119,
+    "delta_tpr_at_fpr_5": -0.0297823596792669,
+    "tpr": 0.8213058419243986,
+    "fpr": 0.001095290251916758,
+    "delta_tpr": -0.04810996563573888,
+    "delta_fpr": -0.0032858707557502738
+   },
+   "SUSPICIOUS_TLD": {
+    "fired": 211,
+    "tpr_at_fpr_5": 0.9037800687285223,
+    "delta_tpr_at_fpr_5": -0.008018327605956443,
+    "tpr": 0.8694158075601375,
+    "fpr": 0.004381161007667032,
+    "delta_tpr": 0.0,
+    "delta_fpr": 0.0
+   },
+   "URGENT_PRESSURE": {
+    "fired": 265,
+    "tpr_at_fpr_5": 0.9117983963344788,
+    "delta_tpr_at_fpr_5": 0.0,
+    "tpr": 0.8694158075601375,
+    "fpr": 0.001095290251916758,
+    "delta_tpr": 0.0,
+    "delta_fpr": -0.0032858707557502738
+   },
+   "URGENT_UNKNOWN_LINK": {
+    "fired": 93,
+    "tpr_at_fpr_5": 0.9072164948453608,
+    "delta_tpr_at_fpr_5": -0.004581901489117968,
+    "tpr": 0.861397479954181,
+    "fpr": 0.004381161007667032,
+    "delta_tpr": -0.008018327605956443,
+    "delta_fpr": 0.0
+   }
+  }
+ },
+ "blocklist_coverage_sensitivity_tpr@5%fpr": {
+  "0.25": {
+   "url_only": 0.46964490263459335,
+   "union_no_cross": 0.7239404352806414,
+   "crosscheck": 0.9278350515463918
+  },
+  "0.5": {
+   "url_only": 0.6151202749140894,
+   "union_no_cross": 0.8109965635738832,
+   "crosscheck": 0.9530355097365406
+  }
+ },
+ "message_llm_unanswered": 12,
+ "meta": {
+  "split": "test",
+  "llm": true,
+  "message_llm": true,
+  "live_lookups": false,
+  "seconds": 396.3,
+  "weights": {
+   "BLOCKLISTED": 1.0,
+   "ORG_DOMAIN_MISMATCH": 0.55,
+   "CREDENTIALS_ON_EXTERNAL": 0.35,
+   "OTP_IN_CHAT": 0.75,
+   "FEE_TO_RECEIVE": 0.45,
+   "NEW_DOMAIN": 0.3,
+   "BRAND_IN_SUBDOMAIN": 0.5,
+   "BRAND_LOOKALIKE": 0.45,
+   "HOMOGLYPH_DOMAIN": 0.6,
+   "SUSPICIOUS_TLD": 0.15,
+   "SENSITIVE_REQUEST": 0.2,
+   "URGENT_PRESSURE": 0.1,
+   "REWARD_LINK": 0.4,
+   "URGENT_UNKNOWN_LINK": 0.4,
+   "OFFICIAL_DOMAIN_MATCH": -0.3
+  },
+  "thresholds": {
+   "danger": 0.7,
+   "caution": 0.4,
+   "judge_band": [
+    0.25,
+    0.75
+   ],
+   "judge_max_delta": 0.15
+  }
+ }
+}
