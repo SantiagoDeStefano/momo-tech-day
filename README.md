@@ -214,6 +214,39 @@ App đọc lại file khi file thay đổi, ghi rõ khi URL trùng báo cáo đ�
 URL người dùng nhập được đối chiếu tại chỗ. Khi triển khai tải định kỳ, dùng API key theo hướng dẫn của PhishTank.
 [PhishTank Developer Information](https://phishtank.org/developer_info.php)
 
+### Đối chiếu theo nội dung trang đích
+
+Khi sandbox mở được trang, Pay Crosscheck có thể tìm cụm ngay cả khi tên miền không giống các mẫu đã báo cáo.
+Tín hiệu này cần ít nhất hai tên miền tham chiếu khác nhau có cùng tiêu đề sau chuẩn hóa, cùng nhóm lời dụ và cùng yêu cầu
+nhập dữ liệu nhạy cảm hoặc cài APK. Tín hiệu đặt ngưỡng tối thiểu **Cần cẩn trọng**. Việc dùng chung nội dung là căn cứ
+để kiểm tra thêm quan hệ giữa các trang.
+
+Để bật đối chiếu nội dung, đặt `campaign-pages.json` trong `PC_DATA_DIR` hoặc trỏ `CAMPAIGN_PAGES_PATH` tới file JSON.
+File là một mảng các tín hiệu do đội vận hành xác minh trước. Mỗi bản ghi dùng các trường sau, với `final_url` chỉ giữ địa chỉ gốc của trang và bỏ thông tin cá nhân.
+
+```json
+[
+  {
+    "mode": "render",
+    "status": 200,
+    "final_url": "https://example.net/",
+    "title": "Xác thực tài khoản để mở lại dịch vụ",
+    "sensitive": ["otp"],
+    "text_lures": ["account_locked"],
+    "offers_apk": false
+  }
+]
+```
+
+Ví dụ minh họa cấu trúc file. Để có cụm thật, nhập tín hiệu từ ít nhất hai trang lừa đảo đã xác minh ở hai tên miền khác nhau.
+File PhishTank cung cấp URL và trạng thái báo cáo. Dữ liệu đó không chứa tín hiệu nội dung cần thiết cho phép đối chiếu này.
+
+App cũng nhận diện được **trang đích chung** khi ít nhất hai tên miền có URL đã được xác minh cùng dẫn đến chính xác
+một trang HTTPS, cùng tiêu đề và cùng dấu vân tay của nội dung hiển thị trong Chromium. Bản ghi dùng cho phép so này
+cần `reported_url` là URL trên báo cáo, `final_url` là địa chỉ thực tế sau chuyển hướng và `content_fingerprint`
+lấy từ sandbox. Chỉ giữ địa chỉ đã loại trừ thông tin cá nhân. Mỗi tên miền nguồn chỉ được tính một lần.
+Kết quả chỉ xác nhận các link dẫn về cùng trang đã quan sát.
+
 ## Run locally
 
 ```bash

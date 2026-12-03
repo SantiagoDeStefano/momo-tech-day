@@ -148,8 +148,15 @@ function VerdictCard({ v }) {
             {v.campaign_matches?.length > 0 ? (
               <>
                 {v.campaign_matches.map((match) => (
-                  <div key={match.checked_domain} className="campaign-match">
-                    <p><code>{match.checked_domain}</code> có mẫu tên giống {match.related_count} tên miền đã được báo cáo.</p>
+                  <div key={`${match.basis}-${match.checked_domain}`} className="campaign-match">
+                    <p><code>{match.checked_domain}</code>{match.basis === "shared_landing"
+                      ? <> là trang đích chung của các link đã xác minh trên {match.related_count} tên miền.</>
+                      : match.basis === "page_content"
+                        ? <> có cùng mẫu nội dung với trang trên {match.related_count} tên miền đã xác minh.</>
+                        : <> có mẫu tên giống {match.related_count} tên miền đã được báo cáo.</>}
+                    </p>
+                    {match.basis === "page_content" && <p>Trùng tiêu đề, lời dụ và yêu cầu nhập dữ liệu nhạy cảm hoặc cài APK.</p>}
+                    {match.basis === "shared_landing" && <p>Trùng địa chỉ trang đích và nội dung hiển thị sau khi chạy JavaScript.</p>}
                     <ul>
                       {match.related_domains.map((domain) => <li key={domain}><code>{domain}</code></li>)}
                     </ul>
@@ -158,7 +165,7 @@ function VerdictCard({ v }) {
                 <p className="campaign-note">Mối liên hệ giữa các tên miền vẫn cần xác minh.</p>
               </>
             ) : (
-              <p className="campaign-match">Chưa tìm thấy cụm tên miền tương tự trong danh sách đã ghi nhận.</p>
+              <p className="campaign-match">Chưa tìm thấy cụm tương tự trong các nguồn đã tra.</p>
             )}
             {v.campaign_sources?.length > 0 && (
               <p className="campaign-note">Đã tra {v.campaign_sources.join(" và ")}.</p>

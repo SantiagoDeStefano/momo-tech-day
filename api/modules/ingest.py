@@ -13,7 +13,7 @@ import tldextract
 
 from ..schemas import CheckContext, QrTransfer, UrlFacts
 from ..settings import settings
-from .ocr import get_ocr_backend
+from .ocr import OCRResult, get_ocr_backend
 from .vietqr import parse_vietqr
 
 # Offline public-suffix snapshot bundled with tldextract (no network fetch at runtime).
@@ -206,15 +206,17 @@ async def run(ctx: CheckContext, inputs: list[dict], *, use_ocr: bool = True, us
                         for _, corners in qr_codes:
                             cv2.fillConvexPoly(img, np.rint(corners).astype(np.int32), (255, 255, 255))
                     try:
-                        txt = await ocr.read(img)
+                        result = await ocr.read(img)
                     except Exception as e:  # noqa: BLE001
                         ctx.trace.append(f"ocr error: {e}")
-                        txt = ""
+                        result = OCRResult()
+                    ctx.uncertain_image_url |= result.uncertain_url
+                    txt = result.text
                     if txt.strip():
                         texts.append(txt)
                         ctx.image_texts[ctx.image_count] = txt
                         ctx.urls.extend(extract_urls(txt, "ocr"))
-                    elif not qr_payloads:
+                    elif not qr_payloads and not result.uncertain_url:
                         ctx.unverified.append("chưa đọc được chữ trong ảnh")
     ctx.typed_text = "\n".join(typed_texts).strip() or None
     if texts:

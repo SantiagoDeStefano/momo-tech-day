@@ -57,6 +57,7 @@ class PageFacts(BaseModel):
     title: str | None = None
     redirect_domains: list[str] = []         # registrable domains along the redirect chain, in order
     brand_text: str = ""                     # title, og:site_name, headings, logo alt text
+    content_fingerprint: str | None = None
     field_categories: list[str] = []         # what the input fields ask for
     text_asks: list[str] = []                # what the visible text tells you to type
     text_lures: list[str] = []
@@ -112,6 +113,7 @@ class CampaignMatch(BaseModel):
     related_domains: list[str]
     related_count: int
     pattern: str
+    basis: Literal["domain_name", "page_content", "shared_landing"] = "domain_name"
 
 
 class CommunityReport(BaseModel):
@@ -127,6 +129,7 @@ class CheckContext(BaseModel):
     qr_payloads: list[str] = []
     qr_transfers: list[QrTransfer] = []
     image_count: int = 0
+    uncertain_image_url: bool = False
     urls: list[UrlFacts] = []
     campaign_checked: bool = False
     campaign_sources: list[str] = []

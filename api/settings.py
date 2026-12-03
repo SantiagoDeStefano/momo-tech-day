@@ -54,6 +54,7 @@ class Settings:
     vietqr_enabled = os.getenv("FEATURE_VIETQR", "1") == "1"
     blocklist_path = Path(os.getenv("BLOCKLIST_PATH", CONFIG_DIR / "blocklist_snapshot.txt"))
     phishtank_feed_path = Path(os.getenv("PHISHTANK_FEED_PATH", DATA_DIR / "phishtank-online-valid.csv.bz2"))
+    campaign_pages_path = Path(os.getenv("CAMPAIGN_PAGES_PATH", DATA_DIR / "campaign-pages.json"))
     max_image_bytes = 6 * 1024 * 1024
 
 

@@ -63,11 +63,11 @@ _ACTIONS: list[tuple[str, str]] = [
     ("install_app", r"\b(tai (ve )?(ung dung|app)|cai (dat )?(ung dung|app)|\.apk|file apk|tai ban cap nhat)\b"),
     ("login", r"\b(dang nhap|xac (minh|thuc) (tai khoan|danh tinh|thong tin)|kich hoat lai|mo khoa tai khoan|cap nhat (thong tin )?tai khoan|xac nhan (tai khoan|danh tinh)|xac nhan (khoan |lai )?(thanh toan|giao dich)|xac minh (tai|o|ngay)|mat khau|chuan hoa thong tin|cap nhat sinh trac)\b"),
     ("pay_fee", r"\b((nop|thanh toan|dong|tra|chuyen) (them )?(phi|le phi|tien phat|phat)|phi (van chuyen|giao hang|xu ly|thu tuc|bao hiem|kich hoat|mo khoa)|tien coc|dat coc|phi thue)\b"),
-    ("transfer_money", r"\b(chuyen (khoan|tien)|nap tien|chuyen vao (tai khoan|so tai khoan)|stk)\b"),
+    ("transfer_money", r"\b(chuyen (khoan|tien)|nap tien|nap (lan )?dau (thuong|nhan|duoc|de nhan)|chuyen vao (tai khoan|so tai khoan)|stk)\b"),
     ("update_address", r"\b(cap nhat dia chi|xac nhan (lai )?dia chi|sai dia chi|dia chi (khong (chinh xac|day du|hop le)|giao hang))\b"),
 ]
 _NEGATION = r"\b(khong|dung|tuyet doi khong|khong bao gio|chang|cam|ko|k)\s+(\w+\s+){0,3}$"
-_REWARD = r"\b(trung thuong|trung giai|qua tang|phan thuong|nhan thuong|hoan tien|tri an|voucher|qua tri an|giai thuong|mien phi|tang ban|nhan qua|uu dai dac biet|khoan vay|giai ngan|tuyen (ctv|cong tac vien)|viec nhe|thu nhap \d|hoa hong)\b"
+_REWARD = r"\b(trung thuong|trung giai|qua tang|phan thuong|nhan thuong|li xi tien mat|hoan tien|tri an|voucher|qua tri an|giai thuong|mien phi|tang ban|nhan qua|uu dai dac biet|khoan vay|giai ngan|tuyen (ctv|cong tac vien)|viec nhe|thu nhap \d|hoa hong)\b"
 _URGENT_HIGH = r"\b(ngay lap tuc|khan cap|gap|trong (vong )?\d+ ?(gio|phut|h)\b|truoc \d|het han|bi khoa|tam khoa|se bi (khoa|huy|xu ly|phat|thu hoi)|cuoi cung|han chot|ngay hom nay)\b"
 _URGENT_MED = r"\b(som nhat|vui long|kip thoi|nhanh chong|ngay)\b"
 _LINK_VERB = r"\b(truy cap|bam vao|nhan vao|click|an vao|vao link|duong dan|tai day|link)\b"
@@ -88,7 +88,7 @@ def _first_action(t: str) -> str:
 def heuristic_claims(text: str | None, has_url: bool) -> Claims:
     if not text:
         return Claims(source="heuristic")
-    t = fold(text)
+    t = " ".join(fold(text).split())
     # Remove links first so link text never drives the claims (same claims for "link" and "QR" inputs).
     t = re.sub(r"(?:https?|hxxps?)://\S+|\S+\.\S+/\S*|\b[\w-]+(?:\.[\w-]+)*\.[a-z]{2,24}\b", " ", t)
     org = get_registry().resolve_org(t)

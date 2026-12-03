@@ -36,9 +36,12 @@ def test_local_ocr_checks_sms_screenshot_without_llm(monkeypatch):
     sms = "VNPost: Đơn hàng đang chờ giao. Xác nhận địa chỉ tại vnpost-giaohang.xyz"
 
     def recognize(args, **kwargs):
-        assert args == ["tesseract", "stdin", "stdout", "-l", "vie+eng", "--psm", "11"]
+        assert args == ["tesseract", "stdin", "stdout", "-l", "vie+eng", "--psm", "11", "tsv"]
         assert kwargs["input"].startswith(b"\x89PNG")
-        return subprocess.CompletedProcess(args, 0, stdout=sms.encode("utf-8"))
+        output = "\n".join(
+            f"5\t1\t1\t1\t1\t{i}\t0\t0\t0\t0\t95\t{word}" for i, word in enumerate(sms.split(), start=1)
+        )
+        return subprocess.CompletedProcess(args, 0, stdout=output.encode("utf-8"))
 
     monkeypatch.setattr(ocr.shutil, "which", lambda name: "tesseract")
     monkeypatch.setattr(ocr.subprocess, "run", recognize)
@@ -50,6 +53,30 @@ def test_local_ocr_checks_sms_screenshot_without_llm(monkeypatch):
     assert result.risk_level == run(text=sms).risk_level == "danger"
     assert "ORG_DOMAIN_MISMATCH" in {finding.rule for finding in result.findings}
     assert result.defanged_urls == ["hxxp://vnpost-giaohang[.]xyz"]
+
+
+def test_topup_reward_warning_does_not_use_an_uncertain_ocr_url(monkeypatch):
+    speech = "Li xi tien mat, nhan ngay moi ngay! Tham gia nhan ngay hang ngan phan qua hap dan. Nap dau"
+    rows = [
+        f"5\t1\t1\t1\t1\t{i}\t0\t0\t0\t0\t95\t{word}" for i, word in enumerate(speech.split(), start=1)
+    ]
+    rows.extend([
+        "5\t1\t1\t1\t2\t1\t0\t0\t0\t0\t95\tthuong",
+        "5\t1\t1\t1\t3\t1\t0\t0\t0\t0\t75.96\twakvf.example.com",
+    ])
+
+    class TestOCR:
+        async def read(self, _image):
+            return ocr._from_tesseract_tsv("\n".join(rows))
+
+    monkeypatch.setattr("api.modules.ingest.get_ocr_backend", lambda **kwargs: TestOCR())
+    buf = io.BytesIO()
+    Image.new("RGB", (500, 200), "white").save(buf, format="PNG")
+    result = run(image=base64.b64encode(buf.getvalue()).decode())
+    assert result.risk_level in ("caution", "danger")
+    assert "FEE_TO_RECEIVE" in {finding.rule for finding in result.findings}
+    assert result.defanged_urls == []
+    assert "chưa đọc chắc đường dẫn" in result.follow_up_question
 
 
 def test_url_extraction_refangs_and_normalises():

@@ -8,6 +8,7 @@ import os
 import re
 import shutil
 import subprocess
+from dataclasses import dataclass
 from typing import Protocol
 
 import cv2
@@ -21,17 +22,43 @@ _SYSTEM = (
     "Skip UI chrome such as clocks, battery icons and keyboard. Do not explain or judge the content."
 )
 _SCHEMA = {"type": "object", "properties": {"text": {"type": "string"}}, "required": ["text"], "additionalProperties": False}
+_DOMAIN_TEXT = re.compile(r"(?:[a-z0-9-]+\.)+[a-z]{2,24}\b", re.I)
+_MIN_URL_CONFIDENCE = 80  # A single uncertain character can change the destination.
+
+
+@dataclass(frozen=True)
+class OCRResult:
+    text: str = ""
+    uncertain_url: bool = False
+
+
+def _from_tesseract_tsv(tsv: str) -> OCRResult:
+    lines: dict[tuple[str, ...], list[str]] = {}
+    uncertain_url = False
+    for row in tsv.splitlines():
+        fields = row.split("\t", 11)
+        if len(fields) != 12 or fields[0] != "5" or not fields[11].strip():
+            continue
+        word = fields[11].strip()
+        # A low-confidence URL can point to a different site after a single character error.
+        if _DOMAIN_TEXT.search(word) and float(fields[10]) < _MIN_URL_CONFIDENCE:
+            uncertain_url = True
+            continue
+        lines.setdefault(tuple(fields[1:5]), []).append(word)
+    text = "\n".join(" ".join(words) for words in lines.values())
+    text = re.sub(r"(https?://)[ \t]*\r?\n\s*(?=[\w-]+(?:\.[\w-]+)+)", r"\1", text, flags=re.I)
+    return OCRResult(text, uncertain_url)
 
 
 class OCRBackend(Protocol):
-    async def read(self, img: np.ndarray) -> str: ...
+    async def read(self, img: np.ndarray) -> OCRResult: ...
 
 
 class TesseractOCR:
     def __init__(self, executable: str):
         self.executable = executable
 
-    def _recognize(self, img: np.ndarray) -> str:
+    def _recognize(self, img: np.ndarray) -> OCRResult:
         gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
         h, w = gray.shape
         scale = min(4, 2000 / max(h, w), max(1, math.ceil(520 / w)))
@@ -42,16 +69,15 @@ class TesseractOCR:
             gray = cv2.copyMakeBorder(gray, 18, 18, 18, 18, cv2.BORDER_CONSTANT, value=255)
         ok, png = cv2.imencode(".png", gray)
         if not ok:
-            return ""
+            return OCRResult()
         result = subprocess.run(
-            [self.executable, "stdin", "stdout", "-l", "vie+eng", "--psm", "11"],
+            [self.executable, "stdin", "stdout", "-l", "vie+eng", "--psm", "11", "tsv"],
             input=png.tobytes(), capture_output=True, timeout=8, check=True,
             env={**os.environ, "OMP_THREAD_LIMIT": "1"},
         )
-        text = result.stdout.decode("utf-8").strip()
-        return re.sub(r"(https?://)[ \t]*\r?\n\s*(?=[\w-]+(?:\.[\w-]+)+)", r"\1", text, flags=re.I)
+        return _from_tesseract_tsv(result.stdout.decode("utf-8"))
 
-    async def read(self, img: np.ndarray) -> str:
+    async def read(self, img: np.ndarray) -> OCRResult:
         return await asyncio.to_thread(self._recognize, img)
 
 
@@ -59,14 +85,14 @@ class VisionLLMOCR:
     def __init__(self, llm):
         self.llm = llm
 
-    async def read(self, img: np.ndarray) -> str:
+    async def read(self, img: np.ndarray) -> OCRResult:
         h, w = img.shape[:2]
         scale = min(1.0, 1568 / max(h, w))
         if scale < 1.0:
             img = cv2.resize(img, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_AREA)
         ok, buf = cv2.imencode(".png", img)
         if not ok:
-            return ""
+            return OCRResult()
         b64 = base64.b64encode(buf.tobytes()).decode()
         out = await self.llm.json(
             _SYSTEM,
@@ -74,7 +100,7 @@ class VisionLLMOCR:
              {"type": "text", "text": "Transcribe the message text in this image."}],
             _SCHEMA, effort="low", max_tokens=3000,
         )
-        return (out or {}).get("text", "")
+        return OCRResult((out or {}).get("text", ""))
 
 
 def get_ocr_backend(*, use_llm: bool = True) -> OCRBackend | None:
