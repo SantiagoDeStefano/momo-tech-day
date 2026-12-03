@@ -2,6 +2,8 @@
 
 ## 1. Project Introduction
 
+> **Live demo:** http://34.229.123.133:8000/ — no account needed. Health check: http://34.229.123.133:8000/v1/health
+
 **Pay Crosscheck** is an in-chat scam checker for Vietnamese users, built for MoMo TechDay 2026. The user pastes what
 they received (a message, a link, a screenshot or a QR code) and gets back a risk level (`Nguy hiểm`, `Cần cẩn trọng`,
 `Có vẻ an toàn` or `Chưa đủ thông tin`), the evidence behind it in Vietnamese, and one concrete step to verify it safely.
@@ -19,6 +21,8 @@ Key functionality:
   screenshots of one conversation together.
 - **Campaign context.** Links to domains that share a naming pattern or lead to the same landing page as reported phishing.
 - **Safe output.** Flagged links are always shown defanged (`hxxps://example[.]top`) and never as clickable links.
+
+User guide (Vietnamese): [docs/HUONG_DAN_SU_DUNG.md](docs/HUONG_DAN_SU_DUNG.md).
 
 The product is a demo. It is not affiliated with or endorsed by MoMo. Full design: [docs/SPEC.md](docs/SPEC.md). Evaluation
 results, rule tables and limitations: [docs/DETAILS.md](docs/DETAILS.md).
