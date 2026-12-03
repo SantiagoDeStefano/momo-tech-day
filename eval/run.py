@@ -131,7 +131,7 @@ async def predict_all(recs, live: bool, use_llm: bool, message_llm: bool, conc: 
 
     async def one(i, r):
         async with sem:
-            v = await orchestrator.run(to_inputs(r), live=live, use_llm=use_llm, use_ocr=use_ocr)
+            v = await orchestrator.run(to_inputs(r), live=live, use_llm=use_llm, use_ocr=use_ocr, use_campaigns=False)
             msg_llm = None
             if message_llm:
                 msg_llm = await judge.message_only_score(CheckContext(message_text=r["message_text"]))

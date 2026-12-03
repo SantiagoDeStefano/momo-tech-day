@@ -31,7 +31,8 @@ ARMS = {
 
 
 async def run_stream(inputs: list[dict], arm: Arm = ARMS["crosscheck"], *, live: bool = True, use_llm: bool = True,
-                     use_ocr: bool = True, weights: dict | None = None) -> AsyncIterator[tuple[str, object]]:
+                     use_ocr: bool = True, use_campaigns: bool = True,
+                     weights: dict | None = None) -> AsyncIterator[tuple[str, object]]:
     """Yields (stage, payload) events; the last one is ("verdict", Verdict)."""
     ctx = CheckContext()
     w = weights or load_yaml("weights.yaml")
@@ -40,7 +41,7 @@ async def run_stream(inputs: list[dict], arm: Arm = ARMS["crosscheck"], *, live:
     yield "ingest", {"urls": [u.normalized for u in ctx.urls], "qr": len(ctx.qr_payloads), "has_text": bool(ctx.message_text)}
 
     if arm.use_url_intel:
-        await url_intel.run(ctx, use_live=live)
+        await url_intel.run(ctx, use_live=live, use_campaigns=use_campaigns)
         yield "url_intel", [u.model_dump(include={"registrable_domain", "blocklist_verdict", "official_owner", "domain_age_days"}) for u in ctx.urls]
 
     if arm.use_claims:

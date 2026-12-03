@@ -119,6 +119,23 @@ text / link / image ─▶ ingest (QR decode · local Vietnamese OCR or vision L
 - MobiFone also publishes `mobifonemoney.vn` as the official website for its MobiFone Money service, including its app download page. [MobiFone Money service page](https://www.mobifone.vn/dich-vu-di-dong/dich-vu/mobifone-money-MobiFone%20Money) · [App download page](https://mobifonemoney.vn/tai-ve)
 - Weights, thresholds and verification steps live in `api/config/*.yaml`. `eval/tune.py` rewrites the weights from dev only.
 
+## Cảnh báo cụm tên miền
+
+Dán một URL vào chat để xem **Đối chiếu cộng đồng**. Mục này hiện kết quả kể cả khi chưa tìm thấy cụm tương tự.
+Khi URL có cùng mẫu tên với ít nhất hai tên miền đã ghi nhận, Pay Crosscheck hiển thị số tên miền đối chiếu và tối đa ba ví dụ đã vô hiệu hóa.
+Nếu URL đã có trong blocklist, ứng dụng có thể hiện cả cụm chỉ có một tên miền liên quan.
+Mẫu so khớp dựa vào phần tên miền đăng ký. Bộ đối chiếu bỏ số ở cuối tên và yêu cầu phần chữ đủ đặc trưng.
+Tên miền trong danh bạ chính thức và các tài khoản trên nền tảng hosting dùng chung không được dùng làm bằng chứng cho cụm.
+
+Tín hiệu này đặt ngưỡng tối thiểu **Cần cẩn trọng** và giúp sàng lọc các URL mới với danh sách hiện có. Quan hệ cùng chiến dịch
+vẫn cần xác minh thêm. Dữ liệu mặc định là bản chụp PhishVN dùng cho blocklist, tổng hợp cả nguồn cộng đồng và các nguồn công khai.
+Mục này dùng dữ liệu lưu sẵn và có thể chạy khi tắt Bedrock. Các báo cáo đánh giá đã công bố dùng luồng cũ. [PhishVN](https://data.mendeley.com/datasets/b97hxbxtpd/5)
+
+Để bổ sung PhishTank, tải bản `online-valid.csv.bz2` về thư mục dữ liệu của app hoặc trỏ `PHISHTANK_FEED_PATH` tới file đã tải.
+App đọc lại file khi file thay đổi, ghi rõ khi URL trùng báo cáo đã xác minh và dùng các hostname từ nguồn này để tìm cụm.
+URL người dùng nhập được đối chiếu tại chỗ. Khi triển khai tải định kỳ, dùng API key theo hướng dẫn của PhishTank.
+[PhishTank Developer Information](https://phishtank.org/developer_info.php)
+
 ## Run locally
 
 ```bash

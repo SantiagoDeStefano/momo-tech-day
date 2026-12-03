@@ -4,15 +4,18 @@ from __future__ import annotations
 import asyncio
 import logging
 from datetime import datetime, timezone
-from functools import lru_cache
+from functools import cached_property, lru_cache
 from typing import Protocol
 
 import httpx
 
 from .. import cache
 from ..registry import get_registry
-from ..schemas import CheckContext, UrlFacts
+from ..schemas import CheckContext, CommunityReport, UrlFacts
 from ..settings import settings
+from ..textnorm import defang
+from .campaigns import CampaignIndex
+from .community import PhishTankSnapshot, phishtank_snapshot
 
 log = logging.getLogger("url_intel")
 
@@ -34,6 +37,10 @@ class LocalBlocklist:
 
     async def check(self, u: UrlFacts) -> str:
         return "phishing" if (u.host in self.domains or u.registrable_domain in self.domains) else "unknown"
+
+    @cached_property
+    def campaigns(self) -> CampaignIndex:
+        return CampaignIndex(self.domains)
 
 
 class GoogleSafeBrowsing:
@@ -144,11 +151,45 @@ async def _enrich(u: UrlFacts, ctx: CheckContext, use_live: bool) -> None:
             u.has_otp_field = fetched.get("has_otp_field")
 
 
-async def run(ctx: CheckContext, use_live: bool = True) -> None:
+async def run(ctx: CheckContext, use_live: bool = True, *, use_campaigns: bool = True) -> None:
     await asyncio.gather(*(_enrich(u, ctx, use_live) for u in ctx.urls))
     if ctx.urls:
+        if use_campaigns:
+            _check_community(ctx)
         if not settings.gsb_api_key:
             ctx.unverified.append("chưa tra Google Safe Browsing (chưa cấu hình khoá API)")
         for u in ctx.urls:
             if u.official_owner is None and u.domain_age_days is None and use_live:
                 ctx.unverified.append(f"chưa xác minh được tuổi tên miền {u.registrable_domain}")
+
+
+@lru_cache(maxsize=1)
+def _combined_campaigns(blocklist: LocalBlocklist | None, phishtank: PhishTankSnapshot) -> CampaignIndex:
+    domains = blocklist.domains | phishtank.hosts if blocklist else phishtank.hosts
+    return CampaignIndex(domains)
+
+
+def _check_community(ctx: CheckContext) -> None:
+    blocklist = next((source for source in reputation_sources() if isinstance(source, LocalBlocklist)), None)
+    phishtank = phishtank_snapshot()
+    if blocklist:
+        ctx.campaign_sources.append("Danh sách lưu sẵn")
+    if phishtank:
+        ctx.campaign_sources.append("PhishTank")
+        index = _combined_campaigns(blocklist, phishtank)
+    elif blocklist:
+        index = blocklist.campaigns
+    else:
+        return
+    ctx.campaign_checked = True
+    seen = set()
+    for url in ctx.urls:
+        if phishtank and url.normalized in phishtank.verified_urls:
+            ctx.community_reports.append(CommunityReport(
+                defanged_url=defang(url.normalized), source="PhishTank",
+                verified_at=phishtank.verified_urls[url.normalized],
+            ))
+        match = index.match(url)
+        if match and match.checked_domain not in seen:
+            seen.add(match.checked_domain)
+            ctx.campaign_matches.append(match)

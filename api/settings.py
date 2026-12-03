@@ -49,6 +49,7 @@ class Settings:
     rate_limit_per_min = int(os.getenv("RATE_LIMIT_PER_MIN", "30"))
     vietqr_enabled = os.getenv("FEATURE_VIETQR", "1") == "1"
     blocklist_path = Path(os.getenv("BLOCKLIST_PATH", CONFIG_DIR / "blocklist_snapshot.txt"))
+    phishtank_feed_path = Path(os.getenv("PHISHTANK_FEED_PATH", DATA_DIR / "phishtank-online-valid.csv.bz2"))
     max_image_bytes = 6 * 1024 * 1024
 
 
