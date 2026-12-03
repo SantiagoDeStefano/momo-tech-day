@@ -127,9 +127,11 @@ def r_page_form_offsite(ctx, w):
 
 
 def r_page_redirect_offsite(ctx, w):
+    """Only when the page it lands on asks for sensitive data: redirects alone are everyday traffic
+    (CDNs, http->https, file hosts; openphish.com/feed.txt itself redirects to githubusercontent.com)."""
     for u, p, d in _pages(ctx):
         hops = [x for x in p.redirect_domains if x]
-        if len(hops) > 1 and hops[-1] != u.registrable_domain:
+        if p.sensitive and len(hops) > 1 and hops[-1] != u.registrable_domain:
             return [Finding(rule="PAGE_REDIRECT_OFFSITE", weight=w["PAGE_REDIRECT_OFFSITE"], evidence_type="page",
                             url=u.normalized,
                             detail_vi=f"Link {_d(u)} tự chuyển hướng sang tên miền khác: {d}.")]

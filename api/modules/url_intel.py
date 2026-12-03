@@ -214,5 +214,5 @@ async def run(ctx: CheckContext, use_live: bool = True) -> None:
                 ctx.unverified.append(f"trang {u.registrable_domain} chỉ được đọc HTML, chưa chạy JavaScript — "
                                       "form do script vẽ ra có thể bị bỏ sót")
             elif not u.page.num_inputs:
-                ctx.unverified.append(f"đã mở thử trang {u.registrable_domain}: không thấy ô nhập liệu "
-                                      "(trang lừa đảo có thể che nội dung với máy quét)")
+                ctx.unverified.append(f"đã mở thử trang {u.registrable_domain}: không thấy ô nhập liệu nào — "
+                                      "chưa đủ để kết luận trang an toàn (trang lừa đảo đôi khi che nội dung với máy quét)")

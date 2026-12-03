@@ -141,7 +141,7 @@ Only derived signals leave the sandbox ([`sandbox/scan.py`](sandbox/scan.py)); t
 | `PAGE_ASKS_PASSWORD` | has a password field | 0.25 |
 | `PAGE_FORM_POSTS_OFFSITE` | sends what you type to a different domain | 0.2 |
 | `PAGE_JS_TRICKS` | blocks right-click, pops up alerts, asks for notifications or writes to the clipboard | 0.15 |
-| `PAGE_REDIRECT_OFFSITE` | was reached through a redirect to another domain | 0.15 |
+| `PAGE_REDIRECT_OFFSITE` | was reached through a redirect to another domain *and* asks for sensitive data (redirects alone are everyday traffic) | 0.15 |
 
 - **Page evidence only ever adds risk.** Scam sites often show servers a blank or harmless page, so a page that could not be opened
   or showed nothing is reported under `unverified` ("chưa mở thử được trang …"), never counted as safe.

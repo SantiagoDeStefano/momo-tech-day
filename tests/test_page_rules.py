@@ -135,3 +135,11 @@ def test_known_phishing_links_are_not_opened(monkeypatch):
     ctx.urls[0].blocklist_verdict = "phishing"
     asyncio.run(url_intel._enrich(ctx.urls[0], ctx, True))
     assert called == []
+
+
+def test_a_redirect_alone_is_not_evidence():
+    """Regression: openphish.com/feed.txt redirects to githubusercontent.com and was flagged."""
+    p = _page(final_url="https://raw.githubusercontent.com/x/feed.txt", final_host="raw.githubusercontent.com",
+              final_domain="githubusercontent.com", redirect_domains=["openphish.com", "githubusercontent.com"],
+              sensitive=[], num_inputs=0)
+    assert _fired(_ctx("https://openphish.com/feed.txt", page=p)) == {}
