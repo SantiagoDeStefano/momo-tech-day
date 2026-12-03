@@ -1,10 +1,12 @@
 """LLMClient (SPEC §14): one provider behind a small interface.
 
 Providers:
-  bedrock   -> Claude in Amazon Bedrock (AsyncAnthropicBedrockMantle). Auth: AWS_BEARER_TOKEN_BEDROCK
-               (Bedrock API key) or the standard AWS credential chain. Region: AWS_REGION.
-  anthropic -> Claude API (AsyncAnthropic). Auth: ANTHROPIC_API_KEY.
-  off       -> no LLM; callers fall back to deterministic heuristics.
+  bedrock-runtime -> Claude on Amazon Bedrock via the classic bedrock-runtime endpoint (AsyncAnthropicBedrock).
+                     Auth: AWS_BEARER_TOKEN_BEDROCK (short-term Bedrock API key) or the AWS credential chain.
+                     This is the one that works when an organisation policy blocks bedrock-mantle.
+  bedrock         -> Claude in Amazon Bedrock via bedrock-mantle (AsyncAnthropicBedrockMantle). Same auth.
+  anthropic       -> Claude API (AsyncAnthropic). Auth: ANTHROPIC_API_KEY.
+  off             -> no LLM; callers fall back to deterministic heuristics.
 """
 from __future__ import annotations
 
@@ -12,6 +14,7 @@ import hashlib
 import json
 import logging
 import os
+import re
 from functools import lru_cache
 
 import anthropic
@@ -21,7 +24,17 @@ from ..settings import settings
 
 log = logging.getLogger("llm")
 
-_DEFAULT_MODEL = {"bedrock": "anthropic.claude-opus-5-5", "anthropic": "claude-opus-5-5"}
+_DEFAULT_MODEL = {
+    "bedrock-runtime": "global.anthropic.claude-haiku-4-5-20251001-v1:0",
+    "bedrock": "anthropic.claude-opus-5-5",
+    "anthropic": "claude-opus-5-5",
+}
+# Models that reject output_config.effort (a 400). Everything else gets the effort we ask for.
+_NO_EFFORT = ("haiku-4-5", "sonnet-4-5", "claude-3")
+
+
+def supports_effort(model: str) -> bool:
+    return not any(s in model for s in _NO_EFFORT)
 
 
 def _resolve_provider() -> str:
@@ -29,20 +42,49 @@ def _resolve_provider() -> str:
     if p != "auto":
         return p
     if os.getenv("AWS_BEARER_TOKEN_BEDROCK") or os.getenv("AWS_ACCESS_KEY_ID"):
-        return "bedrock"
+        return "bedrock-runtime"
     if os.getenv("ANTHROPIC_API_KEY"):
         return "anthropic"
     return "off"
+
+
+def extract_json(text: str) -> dict | None:
+    """Parse a JSON object from model text, tolerating ```json fences and surrounding prose."""
+    t = text.strip()
+    t = re.sub(r"^```(?:json)?\s*|\s*```$", "", t, flags=re.I)
+    try:
+        v = json.loads(t)
+    except json.JSONDecodeError:
+        m = re.search(r"\{.*\}", t, re.S)
+        if not m:
+            return None
+        try:
+            v = json.loads(m.group(0))
+        except json.JSONDecodeError:
+            return None
+    return v if isinstance(v, dict) else None
 
 
 class LLMClient:
     def __init__(self, provider: str):
         self.provider = provider
         self.model = settings.llm_model or _DEFAULT_MODEL[provider]
+        self.last_error: str | None = None  # shown by /v1/health so a blocked account is visible, not silent
         if provider == "bedrock":
             self._c = anthropic.AsyncAnthropicBedrockMantle(aws_region=settings.aws_region, timeout=30.0, max_retries=2)
+        elif provider == "bedrock-runtime":
+            self._c = anthropic.AsyncAnthropicBedrock(aws_region=settings.aws_region, timeout=30.0, max_retries=2)
         else:
             self._c = anthropic.AsyncAnthropic(timeout=30.0, max_retries=2)
+
+    def _fail(self, what: str) -> None:
+        self.last_error = what[:300]
+        log.warning("LLM call failed: %s", self.last_error)
+
+    async def _create(self, system: str, content: list[dict], max_tokens: int, output_config: dict | None):
+        kw = {"output_config": output_config} if output_config else {}
+        return await self._c.messages.create(model=self.model, max_tokens=max_tokens, system=system,
+                                             messages=[{"role": "user", "content": content}], **kw)
 
     async def json(self, system: str, content: list[dict], schema: dict, *, effort: str = "low",
                    max_tokens: int = 2000, use_cache: bool = True) -> dict | None:
@@ -51,33 +93,36 @@ class LLMClient:
                                                  sort_keys=True).encode()).hexdigest()
         if use_cache and (hit := cache.get(key)) is not None:
             return hit
+
+        cfg: dict = {"format": {"type": "json_schema", "schema": schema}}
+        if supports_effort(self.model):
+            cfg["effort"] = effort
         try:
-            resp = await self._c.messages.create(
-                model=self.model,
-                max_tokens=max_tokens,
-                system=system,
-                messages=[{"role": "user", "content": content}],
-                output_config={"effort": effort, "format": {"type": "json_schema", "schema": schema}},
-            )
+            try:
+                resp = await self._create(system, content, max_tokens, cfg)
+            except anthropic.BadRequestError as e:
+                # Model/platform rejects structured output or effort: retry once as plain text asking for JSON.
+                log.info("structured output rejected (%s); retrying as plain JSON prompt", str(e.message)[:120])
+                hint = "\n\nReturn ONLY one JSON object matching this JSON Schema, no prose, no code fences:\n" + json.dumps(schema)
+                resp = await self._create(system + hint, content, max_tokens, None)
         except anthropic.RateLimitError as e:
-            log.warning("LLM rate limited: %s", e)
+            self._fail(f"rate limited: {e.message}")
             return None
         except anthropic.APIStatusError as e:
-            log.warning("LLM API error %s: %s", e.status_code, e.message)
+            self._fail(f"HTTP {e.status_code}: {e.message}")
             return None
         except anthropic.APIConnectionError as e:
-            log.warning("LLM connection error: %s", e)
+            self._fail(f"connection error: {type(e).__name__}")
             return None
         if resp.stop_reason == "refusal":
-            log.warning("LLM refused (%s)", getattr(resp, "stop_details", None))
+            self._fail(f"refused ({getattr(resp, 'stop_details', None)})")
             return None
         text = next((b.text for b in resp.content if b.type == "text"), None)
-        if not text:
+        data = extract_json(text) if text else None
+        if data is None:
+            self._fail("model returned no parseable JSON")
             return None
-        try:
-            data = json.loads(text)
-        except json.JSONDecodeError:
-            return None
+        self.last_error = None
         if use_cache:
             cache.put(key, data, ttl_s=30 * 86400)
         return data

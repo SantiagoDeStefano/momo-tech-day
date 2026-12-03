@@ -106,8 +106,8 @@ curl -s localhost:8000/v1/check -H 'content-type: application/json' \
 |---|---|
 | `AWS_BEARER_TOKEN_BEDROCK` + `AWS_REGION` | Claude in Amazon Bedrock (Bedrock API key). Or use the standard AWS credential chain. |
 | `ANTHROPIC_API_KEY` | Alternative: Claude API directly |
-| `LLM_PROVIDER` | `auto` (default) / `bedrock` / `anthropic` / `off` |
-| `LLM_MODEL` | Default `anthropic.claude-opus-5-5` (Bedrock). `anthropic.claude-haiku-5-5` is much cheaper. |
+| `LLM_PROVIDER` | `auto` (default: Bedrock via `bedrock-runtime` when AWS creds are set) / `bedrock-runtime` / `bedrock` (bedrock-mantle) / `anthropic` / `off` |
+| `LLM_MODEL` | Default per provider: `global.anthropic.claude-haiku-4-5-20251001-v1:0` (bedrock-runtime), `anthropic.claude-opus-5-5` (bedrock-mantle), `claude-opus-5-5` (anthropic). |
 | `GSB_API_KEY` | Google Safe Browsing v4 (optional) |
 | `SANDBOX_URL` | Sandboxed page fetcher, e.g. `http://sandbox:8081` (optional) |
 | `RDAP_ENABLED` | Domain-age lookups via rdap.org (default `1`) |

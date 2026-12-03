@@ -51,6 +51,7 @@ def health():
     return {
         "ok": True,
         "llm": f"{llm.provider}:{llm.model}" if llm else "off (heuristic fallback)",
+        "llm_last_error": llm.last_error if llm else None,
         "reputation_sources": [s.name for s in reputation_sources()],
         "registry_orgs": len(get_registry().orgs),
         "sandbox": bool(settings.sandbox_url),
