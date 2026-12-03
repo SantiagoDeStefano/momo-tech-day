@@ -17,7 +17,10 @@ from .ocr import get_ocr_backend
 from .vietqr import parse_vietqr
 
 # Offline public-suffix snapshot bundled with tldextract (no network fetch at runtime).
-_tld = tldextract.TLDExtract(suffix_list_urls=())
+# include_psl_private_domains: a site on a shared platform (x.github.io, x.pages.dev, x.vercel.app) is its
+# own site, owned by whoever made it, not part of "github.io". Without it one phishing page on GitHub Pages
+# blocklisted all of GitHub Pages, and verdicts said "the real domain is pages.dev".
+_tld = tldextract.TLDExtract(suffix_list_urls=(), include_psl_private_domains=True)
 
 _TRACKING = re.compile(r"^(utm_|fbclid$|gclid$|zarsrc$|mc_|_hs|ref$|igshid$)", re.I)
 

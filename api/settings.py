@@ -42,7 +42,11 @@ class Settings:
     llm_model = os.getenv("LLM_MODEL", "")  # empty = provider default
     aws_region = os.getenv("AWS_REGION", "us-east-1")
     gsb_api_key = os.getenv("GSB_API_KEY", "")
-    sandbox_url = os.getenv("SANDBOX_URL", "")  # e.g. http://sandbox:8081
+    # Page inspection is ON by default: links are opened in the separate sandbox service (sandbox/).
+    # Set SANDBOX_URL= (empty) to turn it off. If the sandbox is not running, checks still work and
+    # the verdict says the page could not be opened.
+    sandbox_url = os.getenv("SANDBOX_URL", "http://127.0.0.1:8081")
+    sandbox_timeout_s = float(os.getenv("SANDBOX_TIMEOUT_S", "16"))
     rdap_enabled = os.getenv("RDAP_ENABLED", "1") == "1"
     demo_api_key = os.getenv("DEMO_API_KEY", "")  # empty = no auth
     eval_api_enabled = os.getenv("EVAL_API_ENABLED", "0") == "1"

@@ -1,8 +1,17 @@
 FROM python:3.12-slim
-RUN pip install --no-cache-dir fastapi==0.165.0 "uvicorn[standard]==0.54.0" httpx==0.28.1 pydantic==2.14.4 \
-    && useradd -m -u 10001 fetcher
+ENV PYTHONUNBUFFERED=1 \
+    PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
+    HOME=/tmp \
+    SANDBOX_CHROMIUM_NO_SANDBOX=1
 WORKDIR /app
-COPY app.py .
+COPY requirements.txt .
+# Chromium and its system libraries are installed as root, then everything runs as an unprivileged user.
+RUN pip install --no-cache-dir -r requirements.txt \
+    && python -m playwright install --with-deps chromium \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd -m -u 10001 fetcher
+COPY app.py scan.py netguard.py ./
 USER fetcher
 EXPOSE 8081
+# One worker: the browser and the guard proxy live in the process. Renders are capped at 2 at a time.
 CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8081"]

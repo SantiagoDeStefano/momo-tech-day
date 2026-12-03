@@ -63,11 +63,11 @@
   },
   "union_no_cross": {
    "default": {
-    "tpr": 0.3856858846918489,
+    "tpr": 0.38966202783300197,
     "fpr": 0.018421052631578946,
-    "precision": 0.9651741293532339,
-    "f1": 0.5511363636363636,
-    "tp": 194,
+    "precision": 0.9655172413793104,
+    "f1": 0.5552407932011332,
+    "tp": 196,
     "fp": 7
    },
    "danger_only": {
@@ -79,16 +79,16 @@
     "fp": 0
    },
    "tpr_at_fpr_1": {
-    "tpr": 0.3518886679920477,
+    "tpr": 0.3558648111332008,
     "fpr": 0.0,
     "threshold": 0.55
    },
    "tpr_at_fpr_5": {
-    "tpr": 0.4870775347912525,
+    "tpr": 0.49105367793240556,
     "fpr": 0.039473684210526314,
     "threshold": 0.35
    },
-   "auc": 0.8926493669561578
+   "auc": 0.8928691011823794
   },
   "crosscheck": {
    "default": {
@@ -100,11 +100,11 @@
     "fp": 4
    },
    "danger_only": {
-    "tpr": 0.5049701789264414,
+    "tpr": 0.5089463220675944,
     "fpr": 0.0,
     "precision": 1.0,
-    "f1": 0.6710700132100397,
-    "tp": 254,
+    "f1": 0.6745718050065876,
+    "tp": 256,
     "fp": 0
    },
    "tpr_at_fpr_1": {
@@ -128,10 +128,10 @@
   ]
  },
  "crosscheck_vs_union_tpr@5%fpr": {
-  "mean": 0.41409599894244303,
+  "mean": 0.4101461926992663,
   "ci95": [
    0.3022312373225152,
-   0.5274509803921568
+   0.5225933202357563
   ]
  },
  "by_scenario": {
@@ -207,7 +207,7 @@
     "fpr": 0.0
    },
    "union_no_cross": {
-    "tpr": 0.3160621761658031,
+    "tpr": 0.32642487046632124,
     "fpr": 0.2222222222222222
    },
    "crosscheck": {
@@ -449,7 +449,7 @@
     "fpr": 0.0
    },
    "union_no_cross": {
-    "tpr": 0.345565749235474,
+    "tpr": 0.3516819571865443,
     "fpr": 0.0
    },
    "crosscheck": {
@@ -526,7 +526,7 @@
     "delta_fpr": 0.0
    },
    "BRAND_LOOKALIKE": {
-    "fired": 77,
+    "fired": 79,
     "tpr_at_fpr_5": 0.9125248508946322,
     "delta_tpr_at_fpr_5": 0.025844930417495027,
     "tpr": 0.8608349900596421,
@@ -547,12 +547,30 @@
     "fired": 69,
     "tpr_at_fpr_5": 0.9224652087475149,
     "delta_tpr_at_fpr_5": 0.035785288270377746,
-    "tpr": 0.7892644135188867,
+    "tpr": 0.7932405566600398,
     "fpr": 0.010526315789473684,
-    "delta_tpr": -0.08946322067594437,
+    "delta_tpr": -0.08548707753479123,
+    "delta_fpr": 0.0
+   },
+   "FREE_HOSTING": {
+    "fired": 0,
+    "tpr_at_fpr_5": 0.8866799204771372,
+    "delta_tpr_at_fpr_5": 0.0,
+    "tpr": 0.878727634194831,
+    "fpr": 0.010526315789473684,
+    "delta_tpr": 0.0,
     "delta_fpr": 0.0
    },
    "HOMOGLYPH_DOMAIN": {
+    "fired": 0,
+    "tpr_at_fpr_5": 0.8866799204771372,
+    "delta_tpr_at_fpr_5": 0.0,
+    "tpr": 0.878727634194831,
+    "fpr": 0.010526315789473684,
+    "delta_tpr": 0.0,
+    "delta_fpr": 0.0
+   },
+   "KNOWN_SHORT_LINK": {
     "fired": 0,
     "tpr_at_fpr_5": 0.8866799204771372,
     "delta_tpr_at_fpr_5": 0.0,
@@ -595,6 +613,87 @@
     "tpr": 0.7972166998011928,
     "fpr": 0.010526315789473684,
     "delta_tpr": -0.08151093439363821,
+    "delta_fpr": 0.0
+   },
+   "PAGE_ASKS_PASSWORD": {
+    "fired": 0,
+    "tpr_at_fpr_5": 0.8866799204771372,
+    "delta_tpr_at_fpr_5": 0.0,
+    "tpr": 0.878727634194831,
+    "fpr": 0.010526315789473684,
+    "delta_tpr": 0.0,
+    "delta_fpr": 0.0
+   },
+   "PAGE_ASKS_PAYMENT_SECRETS": {
+    "fired": 0,
+    "tpr_at_fpr_5": 0.8866799204771372,
+    "delta_tpr_at_fpr_5": 0.0,
+    "tpr": 0.878727634194831,
+    "fpr": 0.010526315789473684,
+    "delta_tpr": 0.0,
+    "delta_fpr": 0.0
+   },
+   "PAGE_ASKS_PERSONAL_INFO": {
+    "fired": 0,
+    "tpr_at_fpr_5": 0.8866799204771372,
+    "delta_tpr_at_fpr_5": 0.0,
+    "tpr": 0.878727634194831,
+    "fpr": 0.010526315789473684,
+    "delta_tpr": 0.0,
+    "delta_fpr": 0.0
+   },
+   "PAGE_BRAND_MISMATCH": {
+    "fired": 0,
+    "tpr_at_fpr_5": 0.8866799204771372,
+    "delta_tpr_at_fpr_5": 0.0,
+    "tpr": 0.878727634194831,
+    "fpr": 0.010526315789473684,
+    "delta_tpr": 0.0,
+    "delta_fpr": 0.0
+   },
+   "PAGE_FORM_POSTS_OFFSITE": {
+    "fired": 0,
+    "tpr_at_fpr_5": 0.8866799204771372,
+    "delta_tpr_at_fpr_5": 0.0,
+    "tpr": 0.878727634194831,
+    "fpr": 0.010526315789473684,
+    "delta_tpr": 0.0,
+    "delta_fpr": 0.0
+   },
+   "PAGE_IMPERSONATES": {
+    "fired": 0,
+    "tpr_at_fpr_5": 0.8866799204771372,
+    "delta_tpr_at_fpr_5": 0.0,
+    "tpr": 0.878727634194831,
+    "fpr": 0.010526315789473684,
+    "delta_tpr": 0.0,
+    "delta_fpr": 0.0
+   },
+   "PAGE_JS_TRICKS": {
+    "fired": 0,
+    "tpr_at_fpr_5": 0.8866799204771372,
+    "delta_tpr_at_fpr_5": 0.0,
+    "tpr": 0.878727634194831,
+    "fpr": 0.010526315789473684,
+    "delta_tpr": 0.0,
+    "delta_fpr": 0.0
+   },
+   "PAGE_OFFERS_APK": {
+    "fired": 0,
+    "tpr_at_fpr_5": 0.8866799204771372,
+    "delta_tpr_at_fpr_5": 0.0,
+    "tpr": 0.878727634194831,
+    "fpr": 0.010526315789473684,
+    "delta_tpr": 0.0,
+    "delta_fpr": 0.0
+   },
+   "PAGE_REDIRECT_OFFSITE": {
+    "fired": 0,
+    "tpr_at_fpr_5": 0.8866799204771372,
+    "delta_tpr_at_fpr_5": 0.0,
+    "tpr": 0.878727634194831,
+    "fpr": 0.010526315789473684,
+    "delta_tpr": 0.0,
     "delta_fpr": 0.0
    },
    "REWARD_LINK": {
@@ -647,21 +746,22 @@
  "blocklist_coverage_sensitivity_tpr@5%fpr": {
   "0.25": {
    "url_only": 0.4532803180914513,
-   "union_no_cross": 0.6043737574552683,
+   "union_no_cross": 0.6083499005964215,
    "crosscheck": 0.9224652087475149
   },
   "0.5": {
    "url_only": 0.6341948310139165,
-   "union_no_cross": 0.7335984095427436,
+   "union_no_cross": 0.73558648111332,
    "crosscheck": 0.9363817097415507
   }
  },
  "meta": {
   "split": "dev",
+  "link_only": false,
   "llm": false,
   "message_llm": false,
   "live_lookups": false,
-  "seconds": 5.8,
+  "seconds": 4.5,
   "weights": {
    "BLOCKLISTED": 1.0,
    "ORG_DOMAIN_MISMATCH": 0.55,
@@ -677,7 +777,18 @@
    "URGENT_PRESSURE": 0.1,
    "REWARD_LINK": 0.4,
    "URGENT_UNKNOWN_LINK": 0.4,
-   "OFFICIAL_DOMAIN_MATCH": -0.3
+   "KNOWN_SHORT_LINK": 0.4,
+   "OFFICIAL_DOMAIN_MATCH": -0.3,
+   "FREE_HOSTING": 0.3,
+   "PAGE_ASKS_PAYMENT_SECRETS": 0.7,
+   "PAGE_ASKS_PERSONAL_INFO": 0.35,
+   "PAGE_ASKS_PASSWORD": 0.25,
+   "PAGE_BRAND_MISMATCH": 0.5,
+   "PAGE_IMPERSONATES": 0.45,
+   "PAGE_FORM_POSTS_OFFSITE": 0.2,
+   "PAGE_REDIRECT_OFFSITE": 0.15,
+   "PAGE_JS_TRICKS": 0.15,
+   "PAGE_OFFERS_APK": 0.45
   },
   "thresholds": {
    "danger": 0.7,

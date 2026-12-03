@@ -40,6 +40,9 @@ def _verification_step(ctx: CheckContext, level: str) -> str:
         return VERIFY_CAMPAIGN
     else:
         key = "_default"
+    if org is None and key in ("PAGE_BRAND_MISMATCH", "PAGE_IMPERSONATES"):
+        # Bare link, no message naming anyone: name the organisation the page itself pretends to be.
+        org = next((o for u in ctx.urls if u.page and (o := reg.resolve_org(u.page.title) or reg.resolve_org(u.page.brand_text))), None)
     tpl = steps.get(key, steps["_default"])
     return tpl.format(
         org=org.name if org else (ctx.claims.claimed_org or "tổ chức đó"),
@@ -59,8 +62,12 @@ def assemble(ctx: CheckContext, score: float) -> Verdict:
     follow = None
     if nothing:
         level, follow = "insufficient", FOLLOW_UP_IMAGE if ctx.image_count else FOLLOW_UP_EMPTY
-    elif not ctx.message_text and level != "danger" and not (ctx.campaign_matches or ctx.community_reports):
+    elif not ctx.message_text and level == "likely_safe" and not (ctx.campaign_matches or ctx.community_reports):
+        # A bare link with nothing found yet: ask for the message. A bare link that already scores caution
+        # keeps that level (showing "65/100" next to "not enough information" contradicted itself).
         level, follow = "insufficient", FOLLOW_UP_QR
+    elif not ctx.message_text and level == "caution":
+        follow = FOLLOW_UP_QR  # still worth asking: the message may settle it either way
 
     evidence: list[EvidenceItem] = []
     if ctx.judge_text and not ctx.conversation_evidence:
