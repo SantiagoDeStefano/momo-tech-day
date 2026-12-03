@@ -1,6 +1,8 @@
 """LLMClient (SPEC §14): one provider behind a small interface.
 
 Providers:
+  bedrock-converse -> Any Bedrock model through the Converse API (boto3): gpt-oss, Nova, Llama, Mistral... Text-only
+                     unless the model takes images. Needs no Anthropic use-case form. Same AWS auth as below.
   bedrock-runtime -> Claude on Amazon Bedrock via the classic bedrock-runtime endpoint (AsyncAnthropicBedrock).
                      Auth: AWS_BEARER_TOKEN_BEDROCK (short-term Bedrock API key) or the AWS credential chain.
                      This is the one that works when an organisation policy blocks bedrock-mantle.
@@ -10,6 +12,7 @@ Providers:
 """
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import logging
@@ -18,6 +21,9 @@ import re
 from functools import lru_cache
 
 import anthropic
+import boto3
+from botocore.config import Config
+from botocore.exceptions import BotoCoreError, ClientError
 
 from .. import cache
 from ..settings import settings
@@ -25,6 +31,7 @@ from ..settings import settings
 log = logging.getLogger("llm")
 
 _DEFAULT_MODEL = {
+    "bedrock-converse": "openai.gpt-oss-120b-1:0",
     "bedrock-runtime": "global.anthropic.claude-haiku-4-5-20251001-v1:0",
     "bedrock": "anthropic.claude-opus-5-5",
     "anthropic": "claude-opus-5-5",
@@ -42,6 +49,9 @@ def _resolve_provider() -> str:
     if p != "auto":
         return p
     if os.getenv("AWS_BEARER_TOKEN_BEDROCK") or os.getenv("AWS_ACCESS_KEY_ID"):
+        # A non-Anthropic model id (openai.*, amazon.*, meta.*...) can only go through the Converse API.
+        if settings.llm_model and "anthropic" not in settings.llm_model:
+            return "bedrock-converse"
         return "bedrock-runtime"
     if os.getenv("ANTHROPIC_API_KEY"):
         return "anthropic"
@@ -66,6 +76,8 @@ def extract_json(text: str) -> dict | None:
 
 
 class LLMClient:
+    supports_vision = True
+
     def __init__(self, provider: str):
         self.provider = provider
         self.model = settings.llm_model or _DEFAULT_MODEL[provider]
@@ -128,13 +140,81 @@ class LLMClient:
         return data
 
 
+_JSON_HINT = "\n\nReturn ONLY one JSON object matching this JSON Schema. No prose, no code fences:\n"
+
+
+class ConverseClient:
+    """Bedrock Converse API via boto3 (sync, run in a thread). Same interface as LLMClient.
+
+    Structured output is by prompt + lenient parsing (callers validate with pydantic), so it works on any model.
+    Reasoning models (gpt-oss) spend max_tokens on thinking too, hence the generous floor.
+    """
+
+    supports_vision = False  # gpt-oss is text-only; screenshot OCR is skipped for this provider
+
+    def __init__(self, provider: str = "bedrock-converse"):
+        self.provider = provider
+        self.model = settings.llm_model or _DEFAULT_MODEL[provider]
+        self.last_error: str | None = None
+        # boto3 reads AWS_BEARER_TOKEN_BEDROCK itself (Bedrock API key), else the normal credential chain.
+        self._c = boto3.client("bedrock-runtime", region_name=settings.aws_region,
+                               config=Config(read_timeout=60, connect_timeout=10, retries={"max_attempts": 4, "mode": "standard"}))
+
+    def _fail(self, what: str) -> None:
+        self.last_error = what[:300]
+        log.warning("LLM call failed: %s", self.last_error)
+
+    def _call(self, system: str, text: str, max_tokens: int, effort: str):
+        kw = dict(modelId=self.model, system=[{"text": system}],
+                  messages=[{"role": "user", "content": [{"text": text}]}],
+                  inferenceConfig={"maxTokens": max(max_tokens, 3000)})
+        if effort in ("low", "medium", "high"):
+            try:
+                return self._c.converse(**kw, additionalModelRequestFields={"reasoning_effort": effort})
+            except ClientError as e:
+                if e.response.get("Error", {}).get("Code") != "ValidationException":
+                    raise
+                log.info("reasoning_effort rejected (%s); retrying without it", str(e)[:120])
+        return self._c.converse(**kw)
+
+    async def json(self, system: str, content: list[dict], schema: dict, *, effort: str = "low",
+                   max_tokens: int = 2000, use_cache: bool = True) -> dict | None:
+        if any(b.get("type") == "image" for b in content):
+            self._fail(f"model {self.model} does not take images")
+            return None
+        text = "\n".join(b["text"] for b in content if b.get("type") == "text")
+        key = "llm:" + hashlib.sha256(json.dumps([self.model, system, text, schema, effort], ensure_ascii=False,
+                                                 sort_keys=True).encode()).hexdigest()
+        if use_cache and (hit := cache.get(key)) is not None:
+            return hit
+        try:
+            resp = await asyncio.to_thread(self._call, system + _JSON_HINT + json.dumps(schema), text, max_tokens, effort)
+        except ClientError as e:
+            err = e.response.get("Error", {})
+            self._fail(f"HTTP {e.response.get('ResponseMetadata', {}).get('HTTPStatusCode')} {err.get('Code')}: {err.get('Message')}")
+            return None
+        except BotoCoreError as e:
+            self._fail(f"{type(e).__name__}: {e}")
+            return None
+        blocks = resp.get("output", {}).get("message", {}).get("content", [])
+        out = "".join(b["text"] for b in blocks if "text" in b)  # skip reasoningContent blocks
+        data = extract_json(out) if out else None
+        if data is None:
+            self._fail(f"model returned no parseable JSON (stopReason={resp.get('stopReason')})")
+            return None
+        self.last_error = None
+        if use_cache:
+            cache.put(key, data, ttl_s=30 * 86400)
+        return data
+
+
 @lru_cache
-def get_llm() -> LLMClient | None:
+def get_llm() -> LLMClient | ConverseClient | None:
     p = _resolve_provider()
     if p == "off":
         return None
     try:
-        return LLMClient(p)
+        return ConverseClient(p) if p == "bedrock-converse" else LLMClient(p)
     except Exception as e:  # noqa: BLE001 - missing creds/region etc.
         log.warning("LLM disabled: %s", e)
         return None

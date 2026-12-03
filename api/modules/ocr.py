@@ -45,4 +45,4 @@ class VisionLLMOCR:
 
 def get_ocr_backend() -> OCRBackend | None:
     llm = get_llm()
-    return VisionLLMOCR(llm) if llm else None
+    return VisionLLMOCR(llm) if llm and llm.supports_vision else None
