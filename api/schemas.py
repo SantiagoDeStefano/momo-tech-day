@@ -96,12 +96,29 @@ class QrTransfer(BaseModel):
     note: str | None = None
 
 
+class CampaignMatch(BaseModel):
+    checked_domain: str
+    related_domains: list[str]
+    related_count: int
+    pattern: str
+
+
+class CommunityReport(BaseModel):
+    defanged_url: str
+    source: str
+    verified_at: str | None = None
+
+
 class CheckContext(BaseModel):
     message_text: str | None = None
     qr_payloads: list[str] = []
     qr_transfers: list[QrTransfer] = []
     image_count: int = 0
     urls: list[UrlFacts] = []
+    campaign_checked: bool = False
+    campaign_sources: list[str] = []
+    campaign_matches: list[CampaignMatch] = []
+    community_reports: list[CommunityReport] = []
     claims: Claims = Claims()
     mismatch_findings: list[Finding] = []
     unverified: list[str] = []
@@ -123,6 +140,10 @@ class Verdict(BaseModel):
     unverified: list[str] = []
     follow_up_question: str | None = None
     defanged_urls: list[str] = []
+    campaign_checked: bool = False
+    campaign_sources: list[str] = []
+    campaign_matches: list[CampaignMatch] = []
+    community_reports: list[CommunityReport] = []
     claims: Claims | None = None
     findings: list[Finding] = []
 
