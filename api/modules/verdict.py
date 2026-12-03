@@ -9,6 +9,7 @@ from ..textnorm import defang
 FOLLOW_UP_QR = "Bạn dán giúp nội dung tin nhắn đi kèm mã QR/đường link này được không? Có nội dung, mình mới đối chiếu được người gửi với địa chỉ thật."
 FOLLOW_UP_EMPTY = "Mình chưa thấy tin nhắn, đường link hay mã QR nào. Bạn gửi lại nội dung cần kiểm tra nhé."
 FOLLOW_UP_IMAGE = "Mình đã nhận ảnh nhưng chưa đọc được nội dung. Bạn gửi ảnh rõ hơn hoặc dán trực tiếp tin nhắn nhé."
+VERIFY_CAMPAIGN = "Tên miền có mẫu giống các địa chỉ từng được báo cáo. Hãy tự vào app hoặc website chính thức để kiểm tra trước khi nhập thông tin."
 
 
 def aggregate(findings) -> float:
@@ -33,6 +34,10 @@ def _verification_step(ctx: CheckContext, level: str) -> str:
         key = "OFFICIAL_DOMAIN_MATCH"
     elif positives and level != "likely_safe":
         key = positives[0].rule
+    elif ctx.community_reports:
+        return "Đường link đã có báo cáo cộng đồng được xác minh. Hãy kiểm tra qua app hoặc website chính thức trước khi làm theo."
+    elif ctx.campaign_matches:
+        return VERIFY_CAMPAIGN
     else:
         key = "_default"
     tpl = steps.get(key, steps["_default"])
@@ -47,17 +52,23 @@ def assemble(ctx: CheckContext, score: float) -> Verdict:
     reg = get_registry()
     short_links = {f.url: f.weight for f in ctx.mismatch_findings if f.rule == "KNOWN_SHORT_LINK"}
     score = max(score, max(short_links.values(), default=0.0))
+    if ctx.campaign_matches or ctx.community_reports:
+        score = max(score, load_yaml("thresholds.yaml")["caution"])
     nothing = not ctx.message_text and not ctx.urls and not ctx.qr_transfers
     level = level_for(score)
     follow = None
     if nothing:
         level, follow = "insufficient", FOLLOW_UP_IMAGE if ctx.image_count else FOLLOW_UP_EMPTY
-    elif not ctx.message_text and level != "danger":
+    elif not ctx.message_text and level != "danger" and not (ctx.campaign_matches or ctx.community_reports):
         level, follow = "insufficient", FOLLOW_UP_QR
 
     evidence: list[EvidenceItem] = []
     if ctx.judge_text:
         evidence.append(EvidenceItem(type="summary", text_vi=ctx.judge_text))
+    if ctx.campaign_matches:
+        evidence.append(EvidenceItem(type="rule", text_vi="Có tên miền trùng mẫu với các địa chỉ đã được báo cáo trong danh sách lừa đảo."))
+    if ctx.community_reports:
+        evidence.append(EvidenceItem(type="rule", text_vi="Có đường link trùng với báo cáo đã được xác minh trên PhishTank."))
     for f in sorted(ctx.mismatch_findings, key=lambda f: -abs(f.weight)):
         evidence.append(EvidenceItem(type=f.evidence_type, text_vi=f.detail_vi))
     for t in ctx.qr_transfers:
@@ -85,5 +96,7 @@ def assemble(ctx: CheckContext, score: float) -> Verdict:
         verification_step=(_verification_step(ctx, level) if level != "insufficient" or not nothing
                            else load_yaml("verification_steps_vi.yaml")["_insufficient"]),
         unverified=unverified, follow_up_question=follow, defanged_urls=defanged,
+        campaign_checked=ctx.campaign_checked, campaign_sources=ctx.campaign_sources,
+        campaign_matches=ctx.campaign_matches, community_reports=ctx.community_reports,
         claims=ctx.claims, findings=ctx.mismatch_findings,
     )

@@ -96,6 +96,35 @@ function VerdictCard({ v }) {
           <p className="text-xs font-semibold uppercase tracking-wide text-[var(--brand)] mb-1">Bạn nên làm gì</p>
           <p className="text-[15px]">{v.verification_step}</p>
         </div>
+        {(v.campaign_checked || v.campaign_matches?.length > 0) && (
+          <section className="campaign-matches" aria-label="Đối chiếu cộng đồng">
+            <h2>Đối chiếu cộng đồng</h2>
+            {v.community_reports?.map((report) => (
+              <p key={report.defanged_url} className="campaign-match">
+                <code>{report.defanged_url}</code> trùng báo cáo đã xác minh trên {report.source}
+                {report.verified_at && <> ngày <time dateTime={report.verified_at}>{report.verified_at.slice(0, 10)}</time></>}.
+              </p>
+            ))}
+            {v.campaign_matches?.length > 0 ? (
+              <>
+                {v.campaign_matches.map((match) => (
+                  <div key={match.checked_domain} className="campaign-match">
+                    <p><code>{match.checked_domain}</code> có mẫu tên giống {match.related_count} tên miền đã được báo cáo.</p>
+                    <ul>
+                      {match.related_domains.map((domain) => <li key={domain}><code>{domain}</code></li>)}
+                    </ul>
+                  </div>
+                ))}
+                <p className="campaign-note">Mối liên hệ giữa các tên miền vẫn cần xác minh.</p>
+              </>
+            ) : (
+              <p className="campaign-match">Chưa tìm thấy cụm tên miền tương tự trong danh sách đã ghi nhận.</p>
+            )}
+            {v.campaign_sources?.length > 0 && (
+              <p className="campaign-note">Đã tra {v.campaign_sources.join(" và ")}.</p>
+            )}
+          </section>
+        )}
         {v.defanged_urls?.length > 0 && (
           <div className="text-sm">
             <p className="text-xs font-semibold uppercase tracking-wide text-[var(--ink2)] mb-1">Địa chỉ đã phát hiện</p>
