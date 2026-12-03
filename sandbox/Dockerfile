@@ -6,6 +6,8 @@ ENV PYTHONUNBUFFERED=1 \
 WORKDIR /app
 COPY requirements.txt .
 # Chromium and its system libraries are installed as root, then everything runs as an unprivileged user.
+# Build-time only: skip dpkg fsync after every package (very slow on Docker Desktop for Windows).
+RUN echo force-unsafe-io > /etc/dpkg/dpkg.cfg.d/02unsafe-io
 RUN pip install --no-cache-dir -r requirements.txt \
     && python -m playwright install --with-deps chromium \
     && rm -rf /var/lib/apt/lists/* \

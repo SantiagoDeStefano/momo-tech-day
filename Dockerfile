@@ -9,6 +9,8 @@ RUN npm run build
 FROM python:3.12-slim
 ENV PYTHONUNBUFFERED=1 PC_DATA_DIR=/tmp/pc-data PORT=8000
 WORKDIR /app
+# Build-time only: skip dpkg fsync after every package (very slow on Docker Desktop for Windows).
+RUN echo force-unsafe-io > /etc/dpkg/dpkg.cfg.d/02unsafe-io
 RUN apt-get update \
     && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-vie tesseract-ocr-eng \
     && rm -rf /var/lib/apt/lists/*
