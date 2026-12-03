@@ -1,0 +1,7 @@
+fastapi==0.165.0
+uvicorn[standard]==0.54.0
+httpx==0.28.1
+pydantic==2.14.4
+# Headless browser for render mode. After installing: python -m playwright install --with-deps chromium
+# Without a browser the sandbox still runs, in static (HTML-only) mode.
+playwright==1.63.0

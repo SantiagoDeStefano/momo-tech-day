@@ -43,6 +43,29 @@ class UrlFacts(BaseModel):
     has_login_form: bool | None = None
     has_otp_field: bool | None = None
     fetch_title: str | None = None
+    page: "PageFacts | None" = None         # what the sandbox saw when it opened the link (None = not opened)
+    page_error: str | None = None
+
+
+class PageFacts(BaseModel):
+    """Derived signals from opening the link in the sandbox. Never the page itself."""
+    mode: Literal["render", "static"]        # render = headless browser ran the page's JavaScript
+    final_url: str
+    final_host: str = ""
+    final_domain: str = ""                  # registrable domain after redirects
+    status: int | None = None
+    title: str | None = None
+    redirect_domains: list[str] = []         # registrable domains along the redirect chain, in order
+    brand_text: str = ""                     # title, og:site_name, headings, logo alt text
+    field_categories: list[str] = []         # what the input fields ask for
+    text_asks: list[str] = []                # what the visible text tells you to type
+    text_lures: list[str] = []
+    sensitive: list[str] = []                # union, restricted to sensitive categories
+    num_inputs: int = 0
+    form_domains: list[str] = []             # registrable domains the forms submit to
+    js_signals: list[str] = []
+    dialogs: int = 0
+    render_error: str | None = None
 
 
 class Claims(BaseModel):
@@ -59,7 +82,7 @@ class Finding(BaseModel):
     rule: str
     weight: float
     detail_vi: str
-    evidence_type: Literal["blocklist", "domain_mismatch", "rule", "domain_age", "trust"] = "rule"
+    evidence_type: Literal["blocklist", "domain_mismatch", "rule", "domain_age", "trust", "page"] = "rule"
     url: str | None = None
 
 
@@ -86,7 +109,7 @@ class CheckContext(BaseModel):
 
 
 class EvidenceItem(BaseModel):
-    type: Literal["blocklist", "domain_mismatch", "rule", "domain_age", "trust", "summary"]
+    type: Literal["blocklist", "domain_mismatch", "rule", "domain_age", "trust", "page", "summary"]
     text_vi: str
 
 
@@ -100,3 +123,6 @@ class Verdict(BaseModel):
     defanged_urls: list[str] = []
     claims: Claims | None = None
     findings: list[Finding] = []
+
+
+UrlFacts.model_rebuild()

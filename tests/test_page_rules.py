@@ -1,0 +1,137 @@
+"""Page-inspection rules and their wiring in url_intel. No network: the sandbox call is faked."""
+import asyncio
+
+import pytest
+
+from api.modules import url_intel
+from api.modules.crosscheck import rules
+from api.modules.ingest import normalize_url
+from api.schemas import CheckContext, PageFacts
+from api.settings import load_yaml
+
+W = load_yaml("weights.yaml")
+
+
+def _page(**kw) -> PageFacts:
+    base = dict(mode="render", final_url="http://thong-bao.example.top/x", final_host="thong-bao.example.top",
+                final_domain="example.top", redirect_domains=["example.top"])
+    return PageFacts(**{**base, **kw})
+
+
+def _ctx(url="http://thong-bao.example.top/x", page=None, official_owner=None) -> CheckContext:
+    u = normalize_url(url)
+    u.page, u.official_owner = page, official_owner
+    return CheckContext(message_text="xem thông báo", urls=[u])
+
+
+def _fired(ctx) -> dict:
+    rules.run(ctx, W, {"url"})
+    return {f.rule: f for f in ctx.mismatch_findings if f.rule.startswith("PAGE_")}
+
+
+def test_every_page_rule_has_a_weight_and_a_verification_step():
+    steps = load_yaml("verification_steps_vi.yaml")
+    for r in rules.PAGE_RULES:
+        assert r in W and W[r] > 0, r            # page evidence only ever adds risk
+        assert r in steps, r
+
+
+def test_page_rules_are_in_the_url_family_so_the_eval_arms_see_them():
+    assert rules.PAGE_RULES <= set(rules.URL_RULES)
+    from eval.run import ARM_RULES
+    assert rules.PAGE_RULES <= set(ARM_RULES["crosscheck"]) and rules.PAGE_RULES <= set(ARM_RULES["url_only"])
+
+
+def test_payment_secrets_on_unregistered_domain_is_danger_by_itself():
+    """The brief: a link can look harmless while the page asks for card/OTP; then the risk must be high."""
+    f = _fired(_ctx(page=_page(sensitive=["card_number", "otp"], num_inputs=3)))
+    assert f["PAGE_ASKS_PAYMENT_SECRETS"].weight >= load_yaml("thresholds.yaml")["danger"]
+    assert "số thẻ" in f["PAGE_ASKS_PAYMENT_SECRETS"].detail_vi and "[.]" in f["PAGE_ASKS_PAYMENT_SECRETS"].detail_vi
+
+
+def test_fake_brand_page_names_the_org_and_its_real_domain():
+    f = _fired(_ctx(page=_page(sensitive=["password", "otp"], brand_text="Vietcombank - Đăng nhập", num_inputs=2)))
+    assert "Vietcombank" in f["PAGE_BRAND_MISMATCH"].detail_vi
+    assert "vietcombank.com.vn" in f["PAGE_BRAND_MISMATCH"].detail_vi
+
+
+def test_brand_named_without_any_sensitive_request_is_not_a_fake_brand():
+    """A news page with "Vietcombank" in its headline and a search box is not impersonation."""
+    f = _fired(_ctx(page=_page(sensitive=[], brand_text="Vietcombank tăng lãi suất", num_inputs=1)))
+    assert f == {}
+
+
+def test_page_on_an_official_domain_never_fires():
+    """The real bank login has a password box too."""
+    ctx = _ctx("https://vcbdigibank.vietcombank.com.vn/login",
+               page=_page(sensitive=["password", "otp"], brand_text="Vietcombank"), official_owner="vietcombank")
+    assert _fired(ctx) == {}
+
+
+def test_short_link_landing_on_an_official_domain_says_nothing_about_the_page():
+    p = _page(final_url="https://momo.vn/x", final_host="momo.vn", final_domain="momo.vn",
+              redirect_domains=["bit.ly", "momo.vn"], sensitive=["password"])
+    assert _fired(_ctx("https://bit.ly/abc", page=p)) == {}
+
+
+def test_offsite_form_and_offsite_redirect():
+    p = _page(final_url="http://login.other.xyz/", final_host="login.other.xyz", final_domain="other.xyz",
+              redirect_domains=["example.top", "other.xyz"], sensitive=["password"], form_domains=["collector.example"])
+    f = _fired(_ctx(page=p))
+    assert "collector[.]example" in f["PAGE_FORM_POSTS_OFFSITE"].detail_vi
+    assert "PAGE_REDIRECT_OFFSITE" in f
+
+
+# ---------------------------------------------------------------- url_intel wiring
+def _run_intel(monkeypatch, fake):
+    monkeypatch.setattr(url_intel.settings, "sandbox_url", "http://sandbox.test")
+    monkeypatch.setattr(url_intel, "sandbox_fetch", fake)
+
+    async def no_age(_):
+        return None
+    monkeypatch.setattr(url_intel, "domain_age_days", no_age)
+    ctx = _ctx()
+    asyncio.run(url_intel.run(ctx, use_live=True))
+    return ctx
+
+
+@pytest.mark.parametrize("err,phrase", [("unreachable", "không phản hồi"), ("refused", "mạng nội bộ"),
+                                        ("site error (500)", "không tải được")])
+def test_a_page_that_could_not_be_opened_is_unknown_never_safe(monkeypatch, err, phrase):
+    async def fail(u):
+        return None, err
+    ctx = _run_intel(monkeypatch, fail)
+    assert ctx.urls[0].page is None
+    assert any("chưa mở thử được trang" in n and phrase in n for n in ctx.unverified)
+    assert _fired(ctx) == {}
+
+
+def test_opened_page_is_attached_and_static_mode_is_disclosed(monkeypatch):
+    async def ok(u):
+        return {"mode": "static", "final_url": "http://thong-bao.example.top/x", "redirect_hosts": ["thong-bao.example.top"],
+                "sensitive": ["otp"], "field_categories": ["otp"], "num_inputs": 1, "form_actions": ["evil.example"],
+                "brand_text": "MoMo", "js_signals": [], "dialogs": 0}, None
+    ctx = _run_intel(monkeypatch, ok)
+    p = ctx.urls[0].page
+    assert p.final_domain == "example.top" and p.form_domains == ["evil.example"] and ctx.urls[0].has_otp_field
+    assert any("chưa chạy JavaScript" in n for n in ctx.unverified)
+
+
+def test_known_phishing_links_are_not_opened(monkeypatch):
+    """The verdict is already decided; a visit would only tell the scammer the link is live."""
+    called = []
+
+    async def spy(u):
+        called.append(u)
+        return None, None
+
+    async def no_age(_):
+        return None
+    monkeypatch.setattr(url_intel.settings, "sandbox_url", "http://sandbox.test")
+    monkeypatch.setattr(url_intel, "sandbox_fetch", spy)
+    monkeypatch.setattr(url_intel, "domain_age_days", no_age)
+    monkeypatch.setattr(url_intel, "reputation_sources", lambda: [])  # no source can overwrite the verdict
+    ctx = _ctx()
+    ctx.urls[0].blocklist_verdict = "phishing"
+    asyncio.run(url_intel._enrich(ctx.urls[0], ctx, True))
+    assert called == []

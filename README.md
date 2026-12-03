@@ -93,7 +93,7 @@ the decision from the destination check.
 
 ```
 text / link / image ─▶ ingest (QR decode · local Vietnamese OCR or vision LLM · URL refang/normalise/homoglyph)
-                    ─▶ URL intel (blocklist snapshot · Safe Browsing · official-domain registry · RDAP age · sandbox fetch)
+                    ─▶ URL intel (blocklist snapshot · Safe Browsing · official-domain registry · RDAP age · page inspection in the sandbox)
                     ─▶ claim extraction (Claude, structured output; heuristic fallback)
                     ─▶ rules: URL · claim · CROSS (claim × destination)  ─▶ LLM judge (inconclusive band only, never overrides blocklist)
                     ─▶ verdict: danger | caution | likely_safe | insufficient + evidence + verification step
@@ -102,6 +102,7 @@ text / link / image ─▶ ingest (QR decode · local Vietnamese OCR or vision L
 | Family | Rules |
 |---|---|
 | URL | `BLOCKLISTED`, `NEW_DOMAIN`, `BRAND_IN_SUBDOMAIN`, `BRAND_LOOKALIKE`, `HOMOGLYPH_DOMAIN`, `SUSPICIOUS_TLD` |
+| URL · page | `PAGE_ASKS_PAYMENT_SECRETS`, `PAGE_BRAND_MISMATCH`, `PAGE_ASKS_PERSONAL_INFO`, `PAGE_ASKS_PASSWORD`, `PAGE_FORM_POSTS_OFFSITE`, `PAGE_REDIRECT_OFFSITE`, `PAGE_JS_TRICKS` (see [Page inspection](#page-inspection)) |
 | Claim | `OTP_IN_CHAT`, `FEE_TO_RECEIVE`, `REWARD_LINK`, `SENSITIVE_REQUEST`, `URGENT_PRESSURE` |
 | **Cross** | `ORG_DOMAIN_MISMATCH`, `CREDENTIALS_ON_EXTERNAL`, `URGENT_UNKNOWN_LINK` (no org named, but urgency + a link nobody in the registry owns), `OFFICIAL_DOMAIN_MATCH` (negative weight) |
 
@@ -118,6 +119,57 @@ text / link / image ─▶ ingest (QR decode · local Vietnamese OCR or vision L
   [CellphoneS use of cps.onl](https://cellphones.com.vn/uu-dai-sinh-vien-hoc-sinh/laptop)
 - MobiFone also publishes `mobifonemoney.vn` as the official website for its MobiFone Money service, including its app download page. [MobiFone Money service page](https://www.mobifone.vn/dich-vu-di-dong/dich-vu/mobifone-money-MobiFone%20Money) · [App download page](https://mobifonemoney.vn/tai-ve)
 - Weights, thresholds and verification steps live in `api/config/*.yaml`. `eval/tune.py` rewrites the weights from dev only.
+
+## Page inspection
+
+*Vào xem nội dung trang đích.* The checker opens the link itself, the way a user would, and looks at what the page asks for.
+A link can look harmless while the page behind it asks for a card number or an OTP; then the risk must be high
+(the idea behind McAfee WebAdvisor). This runs **by default** whenever the sandbox service is up.
+
+**How.** The API never touches the page. It asks the separate sandbox service ([`sandbox/`](sandbox/)), which opens the link in
+**headless Chromium and runs the page's JavaScript**, waits for it to settle, then reads what a visitor would see: every visible
+input field (with its label, placeholder and autocomplete hint), forms inside iframes, where each form submits, the redirect chain,
+the title/headings/logo text, the visible text, and a few script tricks (blocking right-click, alert pop-ups, notification prompts,
+clipboard writes). If Chromium is not available it falls back to reading the HTML without JavaScript, and the verdict says so.
+Only derived signals leave the sandbox ([`sandbox/scan.py`](sandbox/scan.py)); the page itself is discarded.
+
+| Rule | Fires when the page (on a domain no registered organisation owns) … | Weight |
+|---|---|---|
+| `PAGE_ASKS_PAYMENT_SECRETS` | asks for an OTP, card number, CVV or PIN — **danger on its own** | 0.7 |
+| `PAGE_BRAND_MISMATCH` | presents itself as a registered organisation (title, headings, logo) *and* asks for sensitive data | 0.5 |
+| `PAGE_ASKS_PERSONAL_INFO` | asks for a CCCD/CMND number, date of birth, bank account or card expiry | 0.35 |
+| `PAGE_ASKS_PASSWORD` | has a password field | 0.25 |
+| `PAGE_FORM_POSTS_OFFSITE` | sends what you type to a different domain | 0.2 |
+| `PAGE_JS_TRICKS` | blocks right-click, pops up alerts, asks for notifications or writes to the clipboard | 0.15 |
+| `PAGE_REDIRECT_OFFSITE` | was reached through a redirect to another domain | 0.15 |
+
+- **Page evidence only ever adds risk.** Scam sites often show servers a blank or harmless page, so a page that could not be opened
+  or showed nothing is reported under `unverified` ("chưa mở thử được trang …"), never counted as safe.
+- Pages on a domain an organisation in the registry owns are never flagged (the real bank login has a password box too), and links
+  already on the blocklist are not opened at all (the verdict is decided; a visit would only tell the scammer the link is live).
+- **The weights are hand-set, not tuned, and there are no numbers for them.** The offline eval cannot open pages: most PhishVN
+  sites are long dead, and the eval runs offline by design. `eval/tune.py` leaves `PAGE_*` untouched. The offline and LLM
+  results above are unchanged by this feature (dev re-run: identical to four decimals on every arm).
+
+**Try it locally** (fake scam pages, with a form that only appears after JavaScript runs):
+
+```bash
+python -m playwright install --with-deps chromium
+```
+
+```bash
+bash scripts/dev.sh --demo
+```
+
+Then paste into the chat at http://localhost:8000:
+
+```
+Bạn có một thông báo mới, xem tại http://thong-bao.localtest.me:8099/js-gift
+```
+
+`*.localtest.me` is public DNS that points at 127.0.0.1. Expected: **danger**, with evidence that the page asks for card number and
+OTP and pretends to be MoMo. `/bank-login`, `/iframe` and `/go` are other scam pages; `/shop` is an ordinary page and should stay
+clean. `--demo` sets `SANDBOX_ALLOW_PRIVATE=1` so the sandbox may reach 127.0.0.1. **Never set that anywhere else.**
 
 ## Run locally
 
@@ -137,10 +189,11 @@ and only this step needs Node:
 ```
 
 ```bash
-uvicorn api.main:app --port 8000
+bash scripts/dev.sh
 ```
 
-Open http://localhost:8000 for the chat UI. API docs are at `/docs`.
+That starts the API and the page-inspection sandbox together. `uvicorn api.main:app --port 8000` alone also works; links are then
+reported as "not opened". Open http://localhost:8000 for the chat UI. API docs are at `/docs`.
 
 ```bash
 curl -s localhost:8000/v1/check -H 'content-type: application/json' \
@@ -161,7 +214,7 @@ Copy [`.env.example`](.env.example) to `.env` and fill it in; the app reads that
 | `LLM_PROVIDER` | `auto` (default: with AWS creds, a non-Anthropic `LLM_MODEL` uses `bedrock-converse`, otherwise `bedrock-runtime`) / `bedrock-converse` (any Bedrock model, e.g. gpt-oss) / `bedrock-runtime` (Claude) / `bedrock` (bedrock-mantle) / `anthropic` / `off` |
 | `LLM_MODEL` | Default per provider: `openai.gpt-oss-120b-1:0` (bedrock-converse, text-only), `global.anthropic.claude-haiku-4-5-20251001-v1:0` (bedrock-runtime), `anthropic.claude-opus-5-5` (bedrock-mantle), `claude-opus-5-5` (anthropic). |
 | `GSB_API_KEY` | Google Safe Browsing v4 (optional) |
-| `SANDBOX_URL` | Sandboxed page fetcher, e.g. `http://sandbox:8081` (optional) |
+| `SANDBOX_URL` | Page-inspection sandbox. Default `http://127.0.0.1:8081` (on); empty turns it off. Compose sets `http://sandbox:8081`. |
 | `RDAP_ENABLED` | Domain-age lookups via rdap.org (default `1`) |
 | `DEMO_API_KEY` | If set, requests need `X-API-Key`. Build the UI with `VITE_API_KEY` to match. |
 | `RATE_LIMIT_PER_MIN` | Per-IP limit (default 30) |
@@ -227,12 +280,28 @@ locked-down container (read-only, no capabilities, not published).
   domain, so domain cross-checking cannot flag them.
 - **Screenshots.** OCR can misread one character of a domain, and a screenshot shows only the visible link text: shortened links or
   links hidden behind other text do not reveal the real address.
+- **Page inspection cannot see every scam page.** Cloaking kits show a harmless page to servers, to datacenter IPs or to anything
+  that is not a phone on a Vietnamese carrier; some pages need a click or a CAPTCHA before the form appears. Those come out as "no
+  input fields seen", which is reported, not scored. Page signals are matched by keyword, so a form whose labels are images is missed.
 - **Registry coverage.** Only organisations in `official_domains.json` can be cross-checked, and most entries are unverified (see above).
 
 ## Safety (SPEC §12)
 
-- Live fetching happens only in `sandbox/`: server-side, no JS, no form submission, max 2 redirects, 5s timeout, 1MB cap,
-  SSRF guard against private/loopback/metadata IPs. Only derived signals are returned (title, password/OTP field present).
+- Live fetching happens only in `sandbox/`, a separate service the API calls over HTTP. It never types, clicks or submits anything.
+- **Network guard** ([`sandbox/netguard.py`](sandbox/netguard.py)): every connection resolves the host once, refuses private,
+  loopback, link-local, carrier-grade-NAT and metadata addresses (a name that answers with *any* private address is refused),
+  allows only ports 80/443/8080/8443, then connects to the IP it checked, so DNS rebinding cannot swap in an internal address.
+- **The browser can only reach the network through that guard**: Chromium is pointed at a small local proxy inside the sandbox that
+  applies the same check to every request, sub-resource, redirect and WebSocket (loopback included). A test simulates rebinding past
+  the up-front check and confirms the proxy refuses it. WebRTC and QUIC are disabled, service workers and downloads blocked, popups,
+  notifications and clipboard writes stubbed, images/media/fonts not loaded.
+- Caps: 12 s per render, 150 requests per page, 2 renders at a time, 3 redirects, 1 MB per static body. Results are cached per URL
+  for an hour, which also spares a scammer's server repeat visits that would tell them the link is being checked.
+- Container: read-only filesystem with only a tmpfs for scratch, all capabilities dropped, no privilege escalation, 1 GB memory and a
+  process cap, no secrets in its environment, no published port. Because capabilities are dropped Chromium's own sandbox cannot start
+  there and runs with `--no-sandbox`; the container is the boundary. **The sandbox Dockerfile has not been build-tested yet** (no
+  Docker daemon was available); the service itself was tested by running it directly.
+- Only derived signals leave the sandbox. Page text and HTML are discarded inside it.
 - Uploads are size-capped (6MB) and treated as untrusted. Per-IP rate limiting.
 
 ## Data & licences

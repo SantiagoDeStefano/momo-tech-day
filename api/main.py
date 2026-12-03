@@ -7,6 +7,7 @@ import time
 from collections import defaultdict, deque
 from pathlib import Path
 
+import httpx
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, StreamingResponse
@@ -45,8 +46,20 @@ def guard(req: Request, x_api_key: str | None = Header(default=None)) -> None:
     q.append(now)
 
 
+async def _sandbox_status() -> dict:
+    if not settings.sandbox_url:
+        return {"enabled": False}
+    try:
+        async with httpx.AsyncClient(timeout=1.5) as c:
+            h = (await c.get(f"{settings.sandbox_url}/health")).json()
+        return {"enabled": True, "reachable": True, "render": h.get("render", False),
+                "render_error": h.get("render_error"), "allow_private": h.get("allow_private", False)}
+    except (httpx.HTTPError, ValueError):
+        return {"enabled": True, "reachable": False}
+
+
 @app.get("/v1/health")
-def health():
+async def health():
     llm = get_llm()
     return {
         "ok": True,
@@ -54,7 +67,7 @@ def health():
         "llm_last_error": llm.last_error if llm else None,
         "reputation_sources": [s.name for s in reputation_sources()],
         "registry_orgs": len(get_registry().orgs),
-        "sandbox": bool(settings.sandbox_url),
+        "sandbox": await _sandbox_status(),
         "auth_required": bool(settings.demo_api_key),
     }
 

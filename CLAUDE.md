@@ -48,7 +48,11 @@ On this Windows machine the venv is `.venv/` and the shell is PowerShell.
 
 **LLM** ([api/clients/llm.py](api/clients/llm.py)): provider is `auto|bedrock-converse|bedrock-runtime|bedrock|anthropic|off` (`bedrock-converse` = boto3 Converse API for non-Anthropic Bedrock models such as the text-only `openai.gpt-oss-120b-1:0`; structured output is prompt + lenient parse). Haiku 4.5 rejects `effort`, so `supports_effort()` omits it. `/v1/health` shows `llm_last_error`. Screenshot OCR uses local Tesseract if available, including when the LLM is off. With no key, claim extraction uses heuristics. Responses are cached in SQLite ([api/cache.py](api/cache.py)) under `DATA_DIR` (`.data/` locally). All settings are env vars read in [api/settings.py](api/settings.py); see the README table.
 
-**Sandbox** ([sandbox/app.py](sandbox/app.py)): a separate service and the only place live pages are fetched (SSRF guard, no JS, size/redirect caps). The API reaches it via `SANDBOX_URL`. Never fetch suspect URLs from `api/`.
+**Sandbox** ([sandbox/app.py](sandbox/app.py)): a separate service and the only place live pages are fetched. It renders pages in headless Chromium (Playwright), falling back to static HTML, and returns derived signals only ([sandbox/scan.py](sandbox/scan.py)). The API reaches it via `SANDBOX_URL`, on by default (`http://127.0.0.1:8081`); `scripts/dev.sh` starts both. Never fetch suspect URLs from `api/`.
+- Every sandbox connection goes through [sandbox/netguard.py](sandbox/netguard.py): resolve once, refuse non-public IPs, connect to the checked IP. The browser reaches the network only via its `GuardProxy` (`--proxy-bypass-list=<-loopback>` matters: without it Chromium skips the proxy for localhost). Don't add a code path that lets Chromium or httpx resolve a host on its own.
+- `PAGE_*` rules (URL family) only add weight and never fire on registry-owned domains. A failed or empty page goes to `unverified`, never lowers risk. Their weights are hand-set; `eval/tune.py` skips them because the offline eval never opens pages.
+- `SANDBOX_ALLOW_PRIVATE=1` lets the sandbox reach 127.0.0.1 for `scripts/demo_pages.py` and tests. Local only.
+- Playwright objects belong to the event loop that launched the browser: in tests call `_render` through `TestClient.portal`, not `asyncio.run`.
 
 **Web** ([web/](web/)): React 18 + Vite + Tailwind 4 chat UI. The Dockerfile builds it and the API serves `web/dist` as an SPA.
 
@@ -62,5 +66,5 @@ On this Windows machine the venv is `.venv/` and the shell is PowerShell.
 
 - `scripts/probe_bedrock.py` is an untracked helper that reads `AWS_BEARER_TOKEN_BEDROCK` from the environment. It never prints the key; keep it that way.
 - The httpx logger is deliberately set to WARNING in `api/main.py` so checked URLs and API keys don't land in logs.
-- Test settings live in [tests/conftest.py](tests/conftest.py) (`LLM_PROVIDER=off`, `RDAP_ENABLED=0`, temp `PC_DATA_DIR`), so tests never touch the network. Pipeline tests call `orchestrator.run(..., live=False, use_llm=False)`.
+- Test settings live in [tests/conftest.py](tests/conftest.py) (`LLM_PROVIDER=off`, `RDAP_ENABLED=0`, `SANDBOX_URL=` empty, temp `PC_DATA_DIR`), so tests never touch the network. Pipeline tests call `orchestrator.run(..., live=False, use_llm=False)`.
 - A comment in `eval/run.py` refers to `tests/test_eval_equivalence.py`, but that file doesn't exist.

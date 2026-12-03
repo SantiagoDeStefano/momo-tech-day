@@ -30,6 +30,121 @@ def _official_list(org_id: str) -> str:
     return ", ".join(org.domains[:2]) if org.domains else "tên miền .gov.vn"
 
 
+# ---------------------------------------------------------------- page rules (sandbox opened the link)
+# What the page itself does, seen by opening it in the isolated sandbox (headless browser when available).
+# They belong to the URL family: destination evidence, no message needed. Two invariants:
+#   - never on a domain a registered organisation owns (the real bank login has a password box too)
+#   - only ever ADD risk. A blank or failed page is "unknown" (see url_intel notes), never "safe",
+#     because scam sites often show scanners a harmless page.
+# Weights are hand-set, not tuned: the offline eval cannot open pages (most PhishVN sites are dead).
+_CAT_VI = {
+    "otp": "mã OTP", "card_number": "số thẻ", "card_cvv": "mã CVV", "bank_pin": "mã PIN",
+    "card_expiry": "ngày hết hạn thẻ", "national_id": "số CCCD/CMND", "dob": "ngày sinh",
+    "bank_account": "số tài khoản", "password": "mật khẩu",
+}
+_SECRETS = ("otp", "card_number", "card_cvv", "bank_pin")
+_PERSONAL = ("national_id", "dob", "bank_account", "card_expiry")
+_JS_VI = {"clipboard": "tự ghi vào bộ nhớ tạm", "notify": "xin quyền gửi thông báo", "contextmenu": "chặn chuột phải"}
+
+
+def _pages(ctx):
+    """(url facts, page facts, defanged page domain) for opened pages on domains nobody in the registry owns."""
+    reg = get_registry()
+    for u in ctx.urls:
+        p = u.page
+        if p is None or u.official_owner:
+            continue
+        if p.final_host and reg.owner_of(p.final_host, p.final_domain):
+            continue  # e.g. a short link that lands on the real momo.vn: nothing to say about the page
+        yield u, p, defang(p.final_domain or u.registrable_domain)
+
+
+def _how(p) -> str:
+    return "mở thử trong môi trường cô lập" + (" (đã chạy JavaScript)" if p.mode == "render" else "")
+
+
+def _vi(cats) -> str:
+    return ", ".join(_CAT_VI[c] for c in cats)
+
+
+def r_page_asks_secrets(ctx, w):
+    for u, p, d in _pages(ctx):
+        cats = [c for c in _SECRETS if c in p.sensitive]
+        if cats:
+            return [Finding(rule="PAGE_ASKS_PAYMENT_SECRETS", weight=w["PAGE_ASKS_PAYMENT_SECRETS"], evidence_type="page",
+                            url=u.normalized,
+                            detail_vi=f"Khi {_how(p)}, trang {d} đòi bạn nhập {_vi(cats)}. Trang không thuộc tổ chức "
+                                      "chính thức nào mà lại hỏi những thông tin này là dấu hiệu lừa đảo rất rõ.")]
+    return []
+
+
+def r_page_asks_personal(ctx, w):
+    for u, p, d in _pages(ctx):
+        cats = [c for c in _PERSONAL if c in p.sensitive]
+        if cats:
+            return [Finding(rule="PAGE_ASKS_PERSONAL_INFO", weight=w["PAGE_ASKS_PERSONAL_INFO"], evidence_type="page",
+                            url=u.normalized, detail_vi=f"Trang {d} yêu cầu nhập {_vi(cats)}.")]
+    return []
+
+
+def r_page_asks_password(ctx, w):
+    for u, p, d in _pages(ctx):
+        if "password" in p.sensitive:
+            return [Finding(rule="PAGE_ASKS_PASSWORD", weight=w["PAGE_ASKS_PASSWORD"], evidence_type="page",
+                            url=u.normalized, detail_vi=f"Trang {d} có ô nhập mật khẩu.")]
+    return []
+
+
+def r_page_brand_mismatch(ctx, w):
+    """The page presents itself as a registered organisation but lives on a domain that organisation doesn't own.
+
+    Only with a request for sensitive data: a news article that names a bank in its headline is not a fake bank.
+    """
+    reg = get_registry()
+    for u, p, d in _pages(ctx):
+        if not p.sensitive:
+            continue
+        org = reg.resolve_org(p.brand_text)
+        if org:
+            return [Finding(rule="PAGE_BRAND_MISMATCH", weight=w["PAGE_BRAND_MISMATCH"], evidence_type="page",
+                            url=u.normalized,
+                            detail_vi=f"Trang {d} tự giới thiệu là {org.name} và đòi nhập {_vi(p.sensitive)}, "
+                                      f"nhưng không nằm trên tên miền chính thức của {org.name} ({_official_list(org.id)}).")]
+    return []
+
+
+def r_page_form_offsite(ctx, w):
+    for u, p, d in _pages(ctx):
+        if not p.sensitive:
+            continue
+        here = p.final_domain or u.registrable_domain
+        away = [f for f in p.form_domains if f and f != here]
+        if away:
+            return [Finding(rule="PAGE_FORM_POSTS_OFFSITE", weight=w["PAGE_FORM_POSTS_OFFSITE"], evidence_type="page",
+                            url=u.normalized,
+                            detail_vi=f"Thông tin bạn nhập trên {d} sẽ bị gửi sang một tên miền khác ({defang(away[0])}).")]
+    return []
+
+
+def r_page_redirect_offsite(ctx, w):
+    for u, p, d in _pages(ctx):
+        hops = [x for x in p.redirect_domains if x]
+        if len(hops) > 1 and hops[-1] != u.registrable_domain:
+            return [Finding(rule="PAGE_REDIRECT_OFFSITE", weight=w["PAGE_REDIRECT_OFFSITE"], evidence_type="page",
+                            url=u.normalized,
+                            detail_vi=f"Link {_d(u)} tự chuyển hướng sang tên miền khác: {d}.")]
+    return []
+
+
+def r_page_js_tricks(ctx, w):
+    for u, p, d in _pages(ctx):
+        tricks = [_JS_VI[s] for s in p.js_signals if s in _JS_VI] + (["bật hộp thoại cảnh báo"] if p.dialogs else [])
+        if tricks:
+            return [Finding(rule="PAGE_JS_TRICKS", weight=w["PAGE_JS_TRICKS"], evidence_type="page", url=u.normalized,
+                            detail_vi=f"Mã JavaScript của trang {d} {', '.join(tricks)} — thủ thuật hay gặp ở trang lừa đảo.")]
+    return []
+
+
 # ---------------------------------------------------------------- URL-only rules
 def r_blocklisted(ctx, w):
     return [Finding(rule="BLOCKLISTED", weight=w["BLOCKLISTED"], evidence_type="blocklist", url=u.normalized,
@@ -243,7 +358,14 @@ def r_known_short_link(ctx, w):
 URL_RULES: dict[str, Callable] = {
     "BLOCKLISTED": r_blocklisted, "NEW_DOMAIN": r_new_domain, "BRAND_IN_SUBDOMAIN": r_brand_in_subdomain,
     "BRAND_LOOKALIKE": r_brand_lookalike, "HOMOGLYPH_DOMAIN": r_homoglyph, "SUSPICIOUS_TLD": r_suspicious_tld,
+    **{  # page inspection; hand-set weights, see the comment above r_page_asks_secrets
+        "PAGE_ASKS_PAYMENT_SECRETS": r_page_asks_secrets, "PAGE_ASKS_PERSONAL_INFO": r_page_asks_personal,
+        "PAGE_ASKS_PASSWORD": r_page_asks_password, "PAGE_BRAND_MISMATCH": r_page_brand_mismatch,
+        "PAGE_FORM_POSTS_OFFSITE": r_page_form_offsite, "PAGE_REDIRECT_OFFSITE": r_page_redirect_offsite,
+        "PAGE_JS_TRICKS": r_page_js_tricks,
+    },
 }
+PAGE_RULES = frozenset(k for k in URL_RULES if k.startswith("PAGE_"))
 CLAIM_RULES: dict[str, Callable] = {
     "OTP_IN_CHAT": r_otp_in_chat, "FEE_TO_RECEIVE": r_fee_to_receive, "REWARD_LINK": r_reward_link,
     "SENSITIVE_REQUEST": r_sensitive_request, "URGENT_PRESSURE": r_urgent,

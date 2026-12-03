@@ -11,7 +11,7 @@ const LEVEL = {
 
 const STAGE_VI = {
   ingest: "Đọc tin nhắn, đường link và ảnh…",
-  url_intel: "Tra danh sách lừa đảo và tên miền chính thức…",
+  url_intel: "Tra danh sách lừa đảo, tên miền chính thức và mở thử trang trong môi trường cô lập…",
   claims: "Xác định người gửi tự xưng và yêu cầu…",
   findings: "Đối chiếu người gửi với địa chỉ thật…",
 };

@@ -8,10 +8,12 @@ from functools import lru_cache
 from typing import Protocol
 
 import httpx
+import tldextract
+from urllib.parse import urlsplit
 
 from .. import cache
 from ..registry import get_registry
-from ..schemas import CheckContext, UrlFacts
+from ..schemas import CheckContext, PageFacts, UrlFacts
 from ..settings import settings
 
 log = logging.getLogger("url_intel")
@@ -101,16 +103,53 @@ async def domain_age_days(domain: str) -> int | None:
     return age
 
 
-# ---------------------------------------------------------------- sandbox fetch
-async def sandbox_fetch(u: UrlFacts) -> dict | None:
+# ---------------------------------------------------------------- sandbox fetch (page inspection)
+_tld = tldextract.TLDExtract(suffix_list_urls=())  # offline suffix list, as in ingest
+
+
+def _reg(host: str) -> str:
+    e = _tld(host or "")
+    return f"{e.domain}.{e.suffix}" if e.domain and e.suffix else (host or "")
+
+
+def _page_facts(d: dict) -> PageFacts:
+    final_host = (urlsplit(d.get("final_url") or "").hostname or "").lower()
+    return PageFacts(
+        mode=d.get("mode", "static"), final_url=d.get("final_url") or "", final_host=final_host,
+        final_domain=_reg(final_host), status=d.get("status"), title=(d.get("title") or "")[:200] or None,
+        redirect_domains=list(dict.fromkeys(_reg(h) for h in d.get("redirect_hosts", []) if h)),
+        brand_text=(d.get("brand_text") or "")[:600],
+        field_categories=d.get("field_categories", []), text_asks=d.get("text_asks", []),
+        text_lures=d.get("text_lures", []), sensitive=d.get("sensitive", []), num_inputs=d.get("num_inputs", 0),
+        form_domains=list(dict.fromkeys(_reg(h) for h in d.get("form_actions", []) if h)),
+        js_signals=d.get("js_signals", []), dialogs=d.get("dialogs", 0), render_error=d.get("render_error"),
+    )
+
+
+async def sandbox_fetch(u: UrlFacts) -> tuple[dict | None, str | None]:
+    """Ask the sandbox service to open the link. Returns (signals, None) or (None, reason).
+
+    The API never fetches the page itself (CLAUDE.md): only the sandbox touches suspect URLs.
+    """
     if not settings.sandbox_url:
-        return None
+        return None, "off"
+    ck = "page:" + u.normalized
+    if (hit := cache.get(ck)) is not None:
+        return hit, None
     try:
-        async with httpx.AsyncClient(timeout=8.0) as c:
+        async with httpx.AsyncClient(timeout=settings.sandbox_timeout_s) as c:
             r = await c.post(f"{settings.sandbox_url}/fetch", json={"url": u.normalized})
-        return r.json() if r.status_code == 200 else None
-    except httpx.HTTPError:
-        return None
+    except httpx.ConnectError:
+        return None, "unreachable"
+    except httpx.HTTPError as e:
+        return None, f"error: {type(e).__name__}"
+    if r.status_code == 422:
+        return None, "refused"
+    if r.status_code != 200:
+        return None, f"site error ({r.status_code})"
+    data = r.json()
+    cache.put(ck, data, ttl_s=3600)  # also spares the scammer's server (and our sandbox) repeat visits
+    return data, None
 
 
 # ---------------------------------------------------------------- main
@@ -136,12 +175,23 @@ async def _enrich(u: UrlFacts, ctx: CheckContext, use_live: bool) -> None:
         u.blocklist_verdict = "clean"
 
     if use_live and owner is None:
-        u.domain_age_days = await domain_age_days(u.registrable_domain)
-        fetched = await sandbox_fetch(u) if u.blocklist_verdict != "phishing" else None
+        # Known-phishing links are not opened: the verdict is already decided and a visit only helps the scammer.
+        open_page = u.blocklist_verdict != "phishing"
+        age, (fetched, err) = await asyncio.gather(
+            domain_age_days(u.registrable_domain),
+            sandbox_fetch(u) if open_page else _skip(),
+        )
+        u.domain_age_days = age
+        u.page_error = err if open_page else None
         if fetched:
-            u.fetch_title = (fetched.get("title") or "")[:200] or None
-            u.has_login_form = fetched.get("has_password_field")
-            u.has_otp_field = fetched.get("has_otp_field")
+            u.page = _page_facts(fetched)
+            u.fetch_title = u.page.title
+            u.has_login_form = "password" in u.page.field_categories
+            u.has_otp_field = "otp" in u.page.sensitive
+
+
+async def _skip():
+    return None, None
 
 
 async def run(ctx: CheckContext, use_live: bool = True) -> None:
@@ -152,3 +202,17 @@ async def run(ctx: CheckContext, use_live: bool = True) -> None:
         for u in ctx.urls:
             if u.official_owner is None and u.domain_age_days is None and use_live:
                 ctx.unverified.append(f"chưa xác minh được tuổi tên miền {u.registrable_domain}")
+            if not use_live or u.official_owner or u.blocklist_verdict == "phishing":
+                continue
+            # A page that could not be opened is "unknown", never "looks fine": scam sites often show
+            # servers a blank or harmless page. These notes keep that visible.
+            if u.page is None:
+                why = {"off": "chưa bật môi trường cô lập", "unreachable": "môi trường cô lập không phản hồi",
+                       "refused": "địa chỉ bị chặn vì trỏ vào mạng nội bộ"}.get(u.page_error or "", "trang không tải được")
+                ctx.unverified.append(f"chưa mở thử được trang {u.registrable_domain} ({why})")
+            elif u.page.mode == "static":
+                ctx.unverified.append(f"trang {u.registrable_domain} chỉ được đọc HTML, chưa chạy JavaScript — "
+                                      "form do script vẽ ra có thể bị bỏ sót")
+            elif not u.page.num_inputs:
+                ctx.unverified.append(f"đã mở thử trang {u.registrable_domain}: không thấy ô nhập liệu "
+                                      "(trang lừa đảo có thể che nội dung với máy quét)")
