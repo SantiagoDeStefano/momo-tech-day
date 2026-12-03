@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from "react";
+import brandMark from "./assets/pay-crosscheck-mark.png";
+import wordmark from "./assets/pay-crosscheck-wordmark.png";
+import mascot from "./assets/pay-crosscheck-mascot.png";
 
 const API_KEY = import.meta.env.VITE_API_KEY || "";
 
 const LEVEL = {
-  danger: { label: "Nguy hiểm", icon: "⛔", cls: "bg-red-600 text-white" },
-  caution: { label: "Cần cẩn trọng", icon: "⚠️", cls: "bg-amber-500 text-black" },
-  likely_safe: { label: "Có vẻ an toàn", icon: "✅", cls: "bg-emerald-600 text-white" },
-  insufficient: { label: "Chưa đủ thông tin", icon: "❔", cls: "bg-slate-500 text-white" },
+  danger: { label: "Nguy hiểm", icon: "!" },
+  caution: { label: "Cần cẩn trọng", icon: "!" },
+  likely_safe: { label: "Có vẻ an toàn", icon: "✓" },
+  insufficient: { label: "Chưa đủ thông tin", icon: "?" },
 };
 
 const STAGE_VI = {
@@ -72,28 +75,35 @@ async function check(inputs, onStage) {
   return verdict;
 }
 
+function AssistantAvatar({ intro = false }) {
+  return (
+    <span className={intro ? "assistant-avatar assistant-avatar-intro" : "assistant-avatar"} aria-hidden="true">
+      <img src={mascot} alt="" width={1254} height={1254} decoding="async" />
+    </span>
+  );
+}
+
 function VerdictCard({ v }) {
   const lv = LEVEL[v.risk_level];
   return (
     <div className="verdict-card" data-risk={v.risk_level}>
       <div className="verdict-banner">
-        <span className={`rounded-full px-3 py-1 text-sm font-semibold ${lv.cls}`}>
-          {lv.icon} {lv.label}
-        </span>
-        <span className="text-xs text-[var(--ink2)]">điểm rủi ro {Math.round(v.score * 100)}/100</span>
+        <span className="verdict-icon" aria-hidden="true">{lv.icon}</span>
+        <strong>{lv.label}</strong>
+        <span className="verdict-score">Rủi ro {Math.round(v.score * 100)}/100</span>
       </div>
       <div className="verdict-body">
         {v.follow_up_question && <p className="font-medium">{v.follow_up_question}</p>}
         {v.evidence.length > 0 && (
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-[var(--ink2)] mb-1">Bằng chứng</p>
+            <h2 className="card-label">Bằng chứng</h2>
             <ul className="list-disc pl-5 space-y-1 text-[15px]">
               {v.evidence.map((e, i) => <li key={i}>{e.text_vi}</li>)}
             </ul>
           </div>
         )}
         <div className="verification">
-          <p className="text-xs font-semibold uppercase tracking-wide text-[var(--brand)] mb-1">Bạn nên làm gì</p>
+          <h2 className="card-label">Bạn nên làm gì</h2>
           <p className="text-[15px]">{v.verification_step}</p>
         </div>
         {(v.campaign_checked || v.campaign_matches?.length > 0) && (
@@ -127,7 +137,7 @@ function VerdictCard({ v }) {
         )}
         {v.defanged_urls?.length > 0 && (
           <div className="text-sm">
-            <p className="text-xs font-semibold uppercase tracking-wide text-[var(--ink2)] mb-1">Địa chỉ đã phát hiện</p>
+            <h2 className="card-label">Địa chỉ đã phát hiện</h2>
             {v.defanged_urls.map((u) => (
               <code key={u} className="block break-all text-[var(--ink2)]">{u}</code>
             ))}
@@ -198,34 +208,37 @@ export default function App() {
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => { e.preventDefault(); onFile(e.dataTransfer.files?.[0]); }}>
       <header className="chat-header">
-        <span className="assistant-mark" aria-hidden="true">✓</span>
-        <div className="min-w-0">
-          <h1>Pay Crosscheck</h1>
-          <p>Bản demo độc lập tại MoMo TechDay</p>
-        </div>
+        <h1 className="brand-title">
+          <span className="sr-only">Pay Crosscheck</span>
+          <img className="brand-wordmark" src={wordmark} alt="" width={920} height={240} />
+          <span className="brand-fallback" aria-hidden="true">
+            <img src={brandMark} alt="" width={216} height={216} />
+            <span><span>Pay</span> Crosscheck</span>
+          </span>
+        </h1>
+        <p className="brand-caption">Demo độc lập · MoMo TechDay</p>
       </header>
 
-      <main className="chat-thread">
-        {msgs.length === 0 && (
-          <section className="welcome">
-            <div className="welcome-icon" aria-hidden="true">
-              <span className="assistant-mark">✓</span>
-              <span className="welcome-spark">✦</span>
+      <main className="chat-thread" aria-label="Cuộc trò chuyện">
+        <div className="message-row">
+          <AssistantAvatar intro />
+          <div className="welcome">
+            <div className="assistant-message welcome-message">
+              <p><strong>Chào bạn!</strong></p>
+              <p>Bạn gửi tin nhắn, đường link hoặc ảnh chụp cần kiểm tra nhé.</p>
             </div>
-            <h2>Tin này có đáng tin?</h2>
-            <p>Gửi tin nhắn, đường link, ảnh chụp SMS hoặc mã QR. Mình sẽ đối chiếu người gửi tự xưng với địa chỉ đích.</p>
-            <div className="examples">
-              <h3>Thử một tin nhắn mẫu</h3>
-              <div className="example-grid">
-                {EXAMPLES.map((ex, i) => (
-                  <button key={ex} onClick={() => send(ex, null)} className="example-button">
-                    {EXAMPLE_LABELS[i]}<span aria-hidden="true">↗</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          </section>
-        )}
+            {msgs.length === 0 && (
+              <section className="examples" aria-label="Tin nhắn mẫu">
+                <h2>Thử một tin nhắn mẫu</h2>
+                <div className="example-options">
+                  {EXAMPLES.map((ex, i) => (
+                    <button key={ex} onClick={() => send(ex, null)} className="example-button">{EXAMPLE_LABELS[i]}</button>
+                  ))}
+                </div>
+              </section>
+            )}
+          </div>
+        </div>
         {msgs.map((m, i) =>
           m.who === "me" ? (
             <div key={i} className="message-row message-row-user">
@@ -236,7 +249,7 @@ export default function App() {
             </div>
           ) : (
             <div key={i} className="message-row">
-              <span className="assistant-mark assistant-mark-small" aria-hidden="true">✓</span>
+              <AssistantAvatar />
               {m.verdict ? <VerdictCard v={m.verdict} /> : (
                 <p className="assistant-message">{m.text}</p>
               )}
@@ -245,7 +258,7 @@ export default function App() {
         )}
         {busy && (
           <div className="message-row" role="status">
-            <span className="assistant-mark assistant-mark-small" aria-hidden="true">✓</span>
+            <AssistantAvatar />
             <p className="assistant-message">{STAGE_VI[stage] || "Đang kiểm tra…"}</p>
           </div>
         )}
@@ -269,7 +282,7 @@ export default function App() {
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
               aria-label="Tin nhắn cần kiểm tra" placeholder="Dán tin, link hoặc ảnh…" />
             <button onClick={() => send()} disabled={busy || (!text.trim() && !img)}
-              className="send-button">Gửi <span aria-hidden="true">↑</span></button>
+              className="send-button">Gửi</button>
           </div>
         </div>
       </footer>
