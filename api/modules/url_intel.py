@@ -16,7 +16,7 @@ from ..registry import get_registry
 from ..schemas import CheckContext, CommunityReport, PageFacts, UrlFacts
 from ..settings import settings
 from ..textnorm import defang
-from .campaigns import CampaignIndex
+from .campaigns import CampaignIndex, reviewed_page_index
 from .community import PhishTankSnapshot, phishtank_snapshot
 
 log = logging.getLogger("url_intel")
@@ -126,6 +126,7 @@ def _page_facts(d: dict) -> PageFacts:
         final_domain=_reg(final_host), status=d.get("status"), title=(d.get("title") or "")[:200] or None,
         redirect_domains=list(dict.fromkeys(_reg(h) for h in d.get("redirect_hosts", []) if h)),
         brand_text=(d.get("brand_text") or "")[:600],
+        content_fingerprint=d.get("content_fingerprint"),
         field_categories=d.get("field_categories", []), text_asks=d.get("text_asks", []),
         text_lures=d.get("text_lures", []), sensitive=d.get("sensitive", []), num_inputs=d.get("num_inputs", 0),
         form_domains=list(dict.fromkeys(_reg(h) for h in d.get("form_actions", []) if h)),
@@ -141,7 +142,7 @@ async def sandbox_fetch(u: UrlFacts) -> tuple[dict | None, str | None]:
     """
     if not settings.sandbox_url:
         return None, "off"
-    ck = "page:" + u.normalized
+    ck = "page:v2:" + u.normalized
     if (hit := cache.get(ck)) is not None:
         return hit, None
     try:
@@ -246,9 +247,12 @@ def _check_community(ctx: CheckContext) -> None:
     if phishtank:
         ctx.campaign_sources.append("PhishTank")
         index = _combined_campaigns(blocklist, phishtank)
-    elif blocklist:
-        index = blocklist.campaigns
     else:
+        index = blocklist.campaigns if blocklist else None
+    page_index = reviewed_page_index(settings.campaign_pages_path) if any(url.page for url in ctx.urls) else None
+    if page_index:
+        ctx.campaign_sources.append("Mẫu trang đã xác minh")
+    if not index and not page_index:
         return
     ctx.campaign_checked = True
     seen = set()
@@ -258,7 +262,8 @@ def _check_community(ctx: CheckContext) -> None:
                 defanged_url=defang(url.normalized), source="PhishTank",
                 verified_at=phishtank.verified_urls[url.normalized],
             ))
-        match = index.match(url)
-        if match and match.checked_domain not in seen:
-            seen.add(match.checked_domain)
-            ctx.campaign_matches.append(match)
+        for campaign_index in (index, page_index):
+            match = campaign_index.match(url) if campaign_index else None
+            if match and (key := (match.basis, match.checked_domain)) not in seen:
+                seen.add(key)
+                ctx.campaign_matches.append(match)
