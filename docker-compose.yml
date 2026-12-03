@@ -1,0 +1,22 @@
+services:
+  api:
+    build: .
+    ports: ["8000:8000"]
+    environment:
+      SANDBOX_URL: http://sandbox:8081
+      # LLM: set ONE of these (see README). Without them the API runs with heuristic claims.
+      AWS_BEARER_TOKEN_BEDROCK: ${AWS_BEARER_TOKEN_BEDROCK:-}
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      LLM_PROVIDER: ${LLM_PROVIDER:-auto}
+      LLM_MODEL: ${LLM_MODEL:-}
+      GSB_API_KEY: ${GSB_API_KEY:-}
+      DEMO_API_KEY: ${DEMO_API_KEY:-}
+    depends_on: [sandbox]
+  sandbox:
+    build: ./sandbox
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    # no ports published: only the api container can reach it

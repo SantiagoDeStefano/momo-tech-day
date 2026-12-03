@@ -1,0 +1,117 @@
+# Vietnamese message templates reconstructed from PUBLIC warnings (bank/MoMo/police/NCSC advisories describing
+# scam scripts). No private chats were used. Placeholders: {org} {url} {amount} {hours} {code}.
+# Scam templates (with a link) by category:
+scam:
+  bank:
+    - "[{org}] Tài khoản của Quý khách đang bị tạm khoá do chưa cập nhật sinh trắc học theo quy định mới. Vui lòng xác thực tại {url} trong {hours}h để tránh gián đoạn giao dịch."
+    - "{org} thông báo: phát hiện đăng nhập lạ trên thiết bị khác. Nếu không phải bạn, hãy xác minh tài khoản ngay tại {url}"
+    - "{org}: Quý khách được cộng 2.000.000 điểm thưởng sắp hết hạn. Đổi quà ngay tại {url} trước 23h hôm nay."
+    - "Kính gửi Quý khách, {org} nâng cấp hệ thống Smart OTP. Vui lòng đăng nhập {url} để kích hoạt lại, quá hạn tài khoản sẽ bị khoá."
+    - "{org} thông báo hạn mức thẻ tín dụng của bạn được nâng lên 80 triệu. Xác nhận thông tin thẻ tại {url}"
+    - "[{org}] Giao dịch -{amount}đ chưa hoàn tất. Nếu không phải bạn thực hiện, huỷ giao dịch tại {url}"
+  ewallet:
+    - "{org}: Ví của bạn được hoàn tiền {amount}đ. Bấm vào {url} để nhận ngay, ưu đãi chỉ trong hôm nay."
+    - "[{org}] Tài khoản ví vi phạm chính sách và sẽ bị khoá sau {hours} giờ. Xác minh danh tính tại {url}"
+    - "{org} tri ân khách hàng thân thiết: tặng voucher 500k. Nhận quà tại {url}, chỉ cần thanh toán phí kích hoạt 30.000đ."
+    - "Chúc mừng! Số điện thoại của bạn trúng thưởng chương trình {org}. Đăng nhập {url} để nhận {amount}đ vào ví."
+  delivery:
+    - "[{org}] Đơn hàng của bạn không giao được do địa chỉ không chính xác. Vui lòng cập nhật địa chỉ tại {url} trong {hours}h, quá hạn đơn sẽ bị hoàn."
+    - "{org}: Kiện hàng đang bị giữ tại kho, cần thanh toán phí vận chuyển bổ sung {amount}đ tại {url}"
+    - "{org} thông báo: bạn có 1 bưu phẩm chưa nhận. Xác nhận lịch giao lại tại {url}"
+    - "Shipper {org} không liên lạc được với bạn. Vui lòng xác nhận lại địa chỉ và thanh toán phí giao lại tại {url}"
+  ecommerce:
+    - "[{org}] Bạn may mắn trúng thưởng iPhone trong chương trình tri ân. Nhận quà tại {url}, phí vận chuyển {amount}đ."
+    - "{org} tuyển cộng tác viên làm nhiệm vụ đơn hàng, hoa hồng 10-15%/đơn. Đăng ký tại {url}"
+    - "{org}: Đơn hàng của bạn bị huỷ do lỗi thanh toán. Xác nhận lại thông tin thẻ tại {url} để được hoàn tiền."
+    - "Chúc mừng bạn nhận được mã giảm giá 90% từ {org}! Kích hoạt tại {url} trước khi hết hạn."
+    - "{org}: Shop của bạn bị khoá do vi phạm. Đăng nhập {url} để kháng nghị trong {hours} giờ."
+  telecom:
+    - "[{org}] Thuê bao của Quý khách sẽ bị khoá 2 chiều do chưa chuẩn hoá thông tin. Cập nhật tại {url}"
+    - "{org} tặng Quý khách gói data 120GB miễn phí. Đăng ký nhận tại {url}"
+    - "{org}: Điểm thưởng của Quý khách sắp hết hạn. Đổi quà tại {url} ngay hôm nay."
+  utility:
+    - "[{org}] Quý khách còn nợ tiền điện {amount}đ, sẽ bị cắt điện trong {hours}h. Thanh toán ngay tại {url}"
+    - "{org} thông báo hoàn tiền điện do tính sai giá. Nhận hoàn tiền tại {url}"
+  tax:
+    - "[{org}] Quý vị có khoản hoàn thuế TNCN {amount}đ. Đăng nhập {url} để nhận hoàn thuế."
+    - "{org} thông báo: mã số thuế của bạn chưa được xác thực. Cập nhật thông tin tại {url} trước hạn, quá hạn sẽ bị xử phạt."
+    - "{org}: Hồ sơ quyết toán thuế của bạn bị sai. Vui lòng cài đặt ứng dụng thuế điện tử mới tại {url}"
+  gov:
+    - "[{org}] Bạn có thông báo phạt nguội vi phạm giao thông. Tra cứu và nộp phạt tại {url} trong {hours} giờ."
+    - "{org}: Tài khoản định danh điện tử của bạn cần cập nhật mức 2. Cài ứng dụng tại {url}"
+    - "{org} thông báo: bạn có liên quan đến một vụ án rửa tiền. Truy cập {url} để khai báo thông tin, nếu không sẽ bị xử lý."
+    - "[{org}] Hồ sơ bảo hiểm xã hội của bạn có khoản trợ cấp {amount}đ chưa nhận. Đăng nhập {url} để nhận."
+  social:
+    - "[{org}] Tài khoản của bạn đã bị báo cáo vi phạm bản quyền và sẽ bị vô hiệu hoá. Kháng nghị tại {url}"
+    - "{org}: Ai đó đã cố đăng nhập vào tài khoản của bạn. Bảo vệ tài khoản ngay tại {url}"
+  gaming:
+    - "[{org}] Sự kiện tặng 9999 kim cương miễn phí! Đăng nhập tài khoản tại {url} để nhận."
+    - "{org}: Nhận skin giới hạn miễn phí, chỉ cần đăng nhập {url}"
+  noorg:
+    - "Chúc mừng bạn đã trúng giải nhì chương trình tri ân khách hàng trị giá {amount}đ. Nhận thưởng tại {url}, phí thủ tục 200.000đ."
+    - "Tuyển CTV làm việc tại nhà, thu nhập 500k-1tr/ngày, không cần kinh nghiệm. Đăng ký: {url}"
+    - "Bạn có 1 khoản vay được duyệt {amount}đ, giải ngân trong 5 phút. Xác nhận tại {url}"
+    - "Hệ thống phát hiện tài khoản của bạn có giao dịch bất thường. Vui lòng xác minh tại {url} trong {hours}h."
+    - "Link nhận quà sinh nhật miễn phí đây nè, nhanh tay kẻo hết: {url}"
+
+# Scam requests with NO link (OTP / card in chat or by phone).
+scam_nolink:
+  - "Chào anh/chị, em là nhân viên {org}. Hệ thống vừa gửi mã OTP để hoàn tiền giao dịch lỗi, anh/chị đọc giúp em mã đó để em xử lý ngay nhé."
+  - "{org} xin thông báo: để huỷ gói dịch vụ bị trừ tiền nhầm, Quý khách vui lòng nhắn lại mã xác thực 6 số vừa nhận qua tin nhắn này."
+  - "Mình là CSKH {org}, bạn cần cung cấp số thẻ và mã CVV ở mặt sau để mình hoàn tiền {amount}đ vào thẻ nhé."
+  - "Em chào chị, em bên {org}, chị gửi lại cho em mã OTP vừa nhận để xác nhận nhận quà tri ân ạ."
+
+# Same legit official link, plus an OTP-in-chat request (counterfactual control).
+otp_on_legit_link:
+  - "{org}: Để hoàn tất cập nhật thông tin, Quý khách vui lòng gửi lại mã OTP vừa nhận qua tin nhắn này. Chi tiết tại {url}"
+  - "Nhân viên {org} đây ạ, bạn xem hướng dẫn tại {url} rồi đọc giúp mình mã OTP để mình kích hoạt ưu đãi nhé."
+
+# Legitimate messages from an org, linking its OFFICIAL domain.
+legit_org:
+  bank:
+    - "{org}: Quý khách tuyệt đối không cung cấp mã OTP, mật khẩu cho bất kỳ ai, kể cả nhân viên ngân hàng. Tìm hiểu thêm tại {url}"
+    - "{org} thông báo lịch bảo trì hệ thống từ 23h00 đến 01h00. Chi tiết tại {url}"
+    - "{org}: Ưu đãi hoàn tiền 10% khi thanh toán QR tại siêu thị trong tháng này. Thể lệ tại {url}"
+    - "Cảm ơn Quý khách đã sử dụng dịch vụ {org}. Mọi thông tin chính thức được đăng tại {url}"
+  ewallet:
+    - "{org}: Cảnh giác! {org} không bao giờ yêu cầu bạn cung cấp OTP hay mật khẩu. Xem hướng dẫn bảo mật tại {url}"
+    - "{org} ra mắt tính năng mới. Xem chi tiết tại {url}"
+  delivery:
+    - "{org}: Đơn hàng của bạn đang được giao. Tra cứu hành trình tại {url}"
+    - "{org} thông báo: đơn hàng đã giao thành công. Cảm ơn bạn đã sử dụng dịch vụ. Hỗ trợ: {url}"
+  ecommerce:
+    - "{org}: Siêu sale cuối tháng, xem ngay các ưu đãi tại {url}"
+    - "Đơn hàng của bạn đã được xác nhận. Theo dõi đơn trên ứng dụng {org} hoặc tại {url}"
+  telecom:
+    - "{org}: Cước tháng này của Quý khách đã được thanh toán. Tra cứu chi tiết tại {url}"
+    - "{org} khuyến cáo khách hàng cảnh giác với cuộc gọi mạo danh nhà mạng. Thông tin tại {url}"
+  utility:
+    - "{org}: Thông báo lịch tạm ngừng cấp điện khu vực của bạn. Chi tiết tại {url}"
+  tax:
+    - "{org} nhắc nhở hạn nộp hồ sơ quyết toán thuế TNCN. Hướng dẫn tại {url}"
+  gov:
+    - "{org} thông báo lịch tiếp công dân tháng này. Xem tại {url}"
+    - "{org}: Hướng dẫn thực hiện thủ tục trực tuyến tại {url}"
+  social:
+    - "{org}: Mẹo bảo mật tài khoản của bạn. Xem tại {url}"
+  gaming:
+    - "{org} công bố lịch bảo trì máy chủ. Chi tiết tại {url}"
+  other:
+    - "{org}: Thông tin chính thức về lịch trình và ưu đãi tại {url}"
+
+# Legit messages naming a government body (from the Tin Nhiem Mang trusted-org list).
+legit_govorg:
+  - "{org} thông báo: lịch tiếp công dân và hướng dẫn thủ tục được đăng tại {url}"
+  - "{org} xin gửi thông tin chính thức tới người dân, chi tiết xem tại {url}"
+  - "Thông báo từ {org}: kết quả giải quyết hồ sơ được công khai tại {url}"
+
+# Neutral sharing (no org claim).
+legit_neutral:
+  - "Ê đọc bài này hay nè {url}"
+  - "Tối nay đi ăn chỗ này không, review ở đây: {url}"
+  - "Gửi bạn link tài liệu hôm trước mình nói: {url}"
+  - "Mẹ ơi con gửi link xem thời tiết nè {url}"
+  - "Sếp ơi em gửi link báo cáo tuần ạ: {url}"
+  - "Coi thử cái này nha {url}"
+  - "Link đặt vé đây, mọi người vào xem lịch nhé: {url}"
+  - "anh xem giup em trang nay voi {url}"

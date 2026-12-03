@@ -1,0 +1,6 @@
+danger: 0.7
+caution: 0.4
+# The LLM judge only runs when the rule score lands in this "inconclusive" band.
+judge_band: [0.25, 0.75]
+# Max amount the judge may move the score (never across a BLOCKLISTED hit).
+judge_max_delta: 0.15

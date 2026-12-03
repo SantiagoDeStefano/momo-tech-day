@@ -1,0 +1,751 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pay Crosscheck Eval</title><style>
+:root{--surface:#fcfcfb;--panel:#f4f3f0;--ink:#0b0b0b;--ink2:#52514e;--muted:#8a8984;--grid:#e4e3df;
+--accent:#2a78d6;--base:#a9a8a2;--pos:#1baf7a;--neg:#e34948;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--surface:#1a1a19;--panel:#232322;--ink:#f0efec;--ink2:#c3c2b7;
+--muted:#8f8e88;--grid:#383835;--accent:#3987e5;--base:#6d6c67;--pos:#199e70;--neg:#e66767;color-scheme:dark}}
+:root[data-theme=dark]{--surface:#1a1a19;--panel:#232322;--ink:#f0efec;--ink2:#c3c2b7;--muted:#8f8e88;--grid:#383835;
+--accent:#3987e5;--base:#6d6c67;--pos:#199e70;--neg:#e66767;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--surface);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:980px;margin:0 auto;padding:24px 16px 64px}h1{font-size:24px;margin:0 0 4px}h2{font-size:18px;margin:36px 0 8px}
+p.sub,.note{color:var(--ink2)}.note{font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.card{background:var(--panel);border-radius:12px;padding:14px 16px}.card h3{margin:0 0 6px;font-size:14px;color:var(--ink2);font-weight:600}
+svg text{fill:var(--ink2);font-size:12px}svg .val{fill:var(--ink);font-weight:600}svg .gl{stroke:var(--grid)}
+svg rect.m{transition:opacity .15s}svg rect.m:hover{opacity:.8}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;border-bottom:1px solid var(--grid);text-align:right}th:first-child,td:first-child{text-align:left}
+th{color:var(--ink2);font-weight:600}.wrap{overflow-x:auto}.pos{color:var(--pos)}.neg{color:var(--neg)}
+.kpi{display:flex;gap:24px;flex-wrap:wrap;margin:16px 0}.kpi div{min-width:160px}.kpi b{display:block;font-size:28px}
+.kpi span{color:var(--ink2);font-size:13px}
+</style></head><body><main>
+<h1>Pay Crosscheck — evaluation report</h1>
+<p class="sub">Split <b>dev</b> · n=883 (503 scam / 380 legit) ·
+claims: <b>LLM</b> · live lookups: False · 210.2s</p>
+<div class="kpi">
+<div><b>+60.5%</b><span>TPR @ 5% FPR, cross-check − URL-only<br>95% CI [+55.4%, +65.2%]</span></div>
+<div><b>+43.8%</b><span>TPR @ 5% FPR, cross-check − (URL + message)<br>95% CI [+27.8%, +51.4%]</span></div>
+<div><b>8.5%</b><span>link vs QR verdict disagreement<br>(59 pairs)</span></div>
+</div>
+<h2>Detection vs false alarms (product threshold: caution ≥ 0.4)</h2>
+<div class="grid">
+<div class="card"><h3>Scams flagged (TPR)</h3><svg viewBox="0 0 330 144" width="100%" role="img" aria-label="bar chart"><text x="0" y="19">URL lookup only</text><rect class="m" x="104" y="4" width="52.0" height="22" rx="4" fill="var(--base)"><title>URL lookup only: 30.6%</title></rect><text class="val" x="162.0" y="19">30.6%</text><text x="0" y="53">Message only</text><rect class="m" x="104" y="38" width="156.1" height="22" rx="4" fill="var(--base)"><title>Message only: 91.8%</title></rect><text class="val" x="266.1" y="53">91.8%</text><text x="0" y="87">URL + message</text><rect class="m" x="104" y="72" width="76.4" height="22" rx="4" fill="var(--base)"><title>URL + message (no cross-check): 44.9%</title></rect><text class="val" x="186.4" y="87">44.9%</text><text x="0" y="121">Cross-check</text><rect class="m" x="104" y="106" width="152.1" height="22" rx="4" fill="var(--accent)"><title>Cross-check (full): 89.5%</title></rect><text class="val" x="262.1" y="121">89.5%</text></svg></div>
+<div class="card"><h3>Legit messages wrongly flagged (FPR)</h3><svg viewBox="0 0 330 144" width="100%" role="img" aria-label="bar chart"><text x="0" y="19">URL lookup only</text><rect class="m" x="104" y="4" width="6.5" height="22" rx="4" fill="var(--base)"><title>URL lookup only: 2.1%</title></rect><text class="val" x="116.5" y="19">2.1%</text><text x="0" y="53">Message only</text><rect class="m" x="104" y="38" width="170.0" height="22" rx="4" fill="var(--base)"><title>Message only: 55.0%</title></rect><text class="val" x="280.0" y="53">55.0%</text><text x="0" y="87">URL + message</text><rect class="m" x="104" y="72" width="9.8" height="22" rx="4" fill="var(--base)"><title>URL + message (no cross-check): 3.2%</title></rect><text class="val" x="119.8" y="87">3.2%</text><text x="0" y="121">Cross-check</text><rect class="m" x="104" y="106" width="8.1" height="22" rx="4" fill="var(--accent)"><title>Cross-check (full): 2.6%</title></rect><text class="val" x="118.1" y="121">2.6%</text></svg></div>
+<div class="card"><h3>Scams flagged at an equal 5% false-alarm budget</h3><svg viewBox="0 0 330 144" width="100%" role="img" aria-label="bar chart"><text x="0" y="19">URL lookup only</text><rect class="m" x="104" y="4" width="52.0" height="22" rx="4" fill="var(--base)"><title>URL lookup only: 30.6%</title></rect><text class="val" x="162.0" y="19">30.6%</text><text x="0" y="53">Message only</text><rect class="m" x="104" y="38" width="19.3" height="22" rx="4" fill="var(--base)"><title>Message only: 11.3%</title></rect><text class="val" x="129.3" y="53">11.3%</text><text x="0" y="87">URL + message</text><rect class="m" x="104" y="72" width="76.4" height="22" rx="4" fill="var(--base)"><title>URL + message (no cross-check): 44.9%</title></rect><text class="val" x="186.4" y="87">44.9%</text><text x="0" y="121">Cross-check</text><rect class="m" x="104" y="106" width="155.5" height="22" rx="4" fill="var(--accent)"><title>Cross-check (full): 91.5%</title></rect><text class="val" x="265.5" y="121">91.5%</text></svg></div>
+</div>
+<div class="wrap"><table><tr><th>Arm</th><th>TPR</th><th>FPR</th><th>Precision</th><th>F1</th><th>TPR@1%FPR</th><th>TPR@5%FPR</th><th>AUC</th></tr><tr><td>URL lookup only</td><td>30.6%</td><td>2.1%</td><td>95.1%</td><td>0.463</td><td>0.6%</td><td>30.6%</td><td>0.643</td></tr><tr><td>Message only</td><td>91.8%</td><td>55.0%</td><td>68.9%</td><td>0.787</td><td>4.6%</td><td>11.3%</td><td>0.866</td></tr><tr><td>URL + message (no cross-check)</td><td>44.9%</td><td>3.2%</td><td>95.0%</td><td>0.610</td><td>38.0%</td><td>44.9%</td><td>0.916</td></tr><tr><td>Cross-check (full)</td><td>89.5%</td><td>2.6%</td><td>97.8%</td><td>0.935</td><td>80.1%</td><td>91.5%</td><td>0.956</td></tr></table></div>
+<p class="note">Each arm is tuned on the dev split for itself (eval/tune.py). "URL + message (no cross-check)" uses every URL and message signal
+but none of the claim↔destination rules — the gap between it and the full cross-check is the effect of the cross-check itself.</p>
+
+<h2>Ablation: drop one rule from the cross-check</h2>
+<div class="wrap"><table><tr><th>Rule removed</th><th>fired</th><th>ΔTPR</th><th>ΔFPR</th><th>ΔTPR@5%FPR</th></tr><tr><td>REWARD_LINK</td><td>142</td><td class='neg'>-8.9%</td><td class=''>-0.5%</td><td>-2.0%</td></tr><tr><td>FEE_TO_RECEIVE</td><td>68</td><td class='neg'>-8.7%</td><td class=''>+0.0%</td><td>+2.4%</td></tr><tr><td>CREDENTIALS_ON_EXTERNAL</td><td>254</td><td class='neg'>-7.0%</td><td class=''>+0.0%</td><td>-4.8%</td></tr><tr><td>OTP_IN_CHAT</td><td>28</td><td class='neg'>-5.4%</td><td class=''>+0.0%</td><td>-5.4%</td></tr><tr><td>SENSITIVE_REQUEST</td><td>423</td><td class='neg'>-4.8%</td><td class=''>-0.5%</td><td>-0.8%</td></tr><tr><td>ORG_DOMAIN_MISMATCH</td><td>193</td><td class='neg'>-3.4%</td><td class=''>-0.3%</td><td>-3.4%</td></tr><tr><td>URGENT_UNKNOWN_LINK</td><td>80</td><td class='neg'>-1.2%</td><td class=''>+0.0%</td><td>-1.2%</td></tr><tr><td>BRAND_LOOKALIKE</td><td>77</td><td class='neg'>-0.8%</td><td class=''>-1.1%</td><td>+1.6%</td></tr><tr><td>SUSPICIOUS_TLD</td><td>161</td><td class=''>+0.0%</td><td class=''>+0.0%</td><td>-0.8%</td></tr><tr><td>BLOCKLISTED</td><td>0</td><td class=''>+0.0%</td><td class=''>+0.0%</td><td>+0.0%</td></tr><tr><td>BRAND_IN_SUBDOMAIN</td><td>3</td><td class=''>+0.0%</td><td class=''>+0.0%</td><td>+0.0%</td></tr><tr><td>HOMOGLYPH_DOMAIN</td><td>0</td><td class=''>+0.0%</td><td class=''>+0.0%</td><td>+0.0%</td></tr><tr><td>NEW_DOMAIN</td><td>0</td><td class=''>+0.0%</td><td class=''>+0.0%</td><td>+0.0%</td></tr><tr><td>URGENT_PRESSURE</td><td>153</td><td class=''>+0.0%</td><td class=''>-0.5%</td><td>+0.0%</td></tr><tr><td>OFFICIAL_DOMAIN_MATCH</td><td>144</td><td class=''>+0.4%</td><td class='neg'>+5.8%</td><td>-7.0%</td></tr></table></div>
+
+<h2>Counterfactual controls</h2>
+<div class="wrap"><table><tr><th>Arm</th><th>Link↔QR disagreement</th><th>Swap pairs right (lookalike)</th><th>Swap pairs right (no-brand real phish)</th><th>OTP-added pairs right</th></tr><tr><td>URL lookup only</td><td>0.0%</td><td>83.3%</td><td>6.7%</td><td>0.0%</td></tr><tr><td>Message only</td><td>37.3%</td><td>10.0%</td><td>6.7%</td><td>70.0%</td></tr><tr><td>URL + message (no cross-check)</td><td>8.5%</td><td>73.3%</td><td>0.0%</td><td>45.0%</td></tr><tr><td>Cross-check (full)</td><td>8.5%</td><td>90.0%</td><td>86.7%</td><td>40.0%</td></tr></table></div>
+<p class="note">A pair is "right" when the official/base version is not flagged and the altered version is flagged.</p>
+
+<h2>By scenario</h2><div class='wrap'><table><tr><th>scenario</th><th>n</th><th>scam</th><th>TPR URL lookup only</th><th>TPR Message only</th><th>TPR URL + message</th><th>TPR Cross-check</th><th>FPR URL-only</th><th>FPR cross-check</th></tr><tr><td>bank</td><td>161</td><td>124</td><td>33.1%</td><td>93.5%</td><td>51.6%</td><td>89.5%</td><td>0.0%</td><td>10.8%</td></tr><tr><td>e-commerce</td><td>130</td><td>97</td><td>25.8%</td><td>93.8%</td><td>55.7%</td><td>92.8%</td><td>0.0%</td><td>6.1%</td></tr><tr><td>neutral</td><td>242</td><td>0</td><td>–</td><td>–</td><td>–</td><td>–</td><td>3.3%</td><td>1.7%</td></tr><tr><td>reward</td><td>211</td><td>193</td><td>28.5%</td><td>92.2%</td><td>35.8%</td><td>95.9%</td><td>0.0%</td><td>0.0%</td></tr><tr><td>shipper</td><td>40</td><td>31</td><td>32.3%</td><td>90.3%</td><td>38.7%</td><td>61.3%</td><td>0.0%</td><td>0.0%</td></tr><tr><td>social</td><td>22</td><td>15</td><td>46.7%</td><td>86.7%</td><td>46.7%</td><td>73.3%</td><td>0.0%</td><td>0.0%</td></tr><tr><td>tax/gov</td><td>53</td><td>31</td><td>38.7%</td><td>80.6%</td><td>41.9%</td><td>77.4%</td><td>0.0%</td><td>0.0%</td></tr><tr><td>telecom</td><td>24</td><td>12</td><td>33.3%</td><td>91.7%</td><td>58.3%</td><td>83.3%</td><td>0.0%</td><td>0.0%</td></tr></table></div>
+<h2>By record family</h2><div class='wrap'><table><tr><th>kind</th><th>n</th><th>scam</th><th>TPR URL lookup only</th><th>TPR Message only</th><th>TPR URL + message</th><th>TPR Cross-check</th><th>FPR URL-only</th><th>FPR cross-check</th></tr><tr><td>control_otp</td><td>40</td><td>20</td><td>0.0%</td><td>95.0%</td><td>45.0%</td><td>45.0%</td><td>0.0%</td><td>5.0%</td></tr><tr><td>control_swap</td><td>90</td><td>45</td><td>57.8%</td><td>97.8%</td><td>75.6%</td><td>100.0%</td><td>0.0%</td><td>11.1%</td></tr><tr><td>gov_org</td><td>10</td><td>0</td><td>–</td><td>–</td><td>–</td><td>–</td><td>0.0%</td><td>0.0%</td></tr><tr><td>neutral_share</td><td>242</td><td>0</td><td>–</td><td>–</td><td>–</td><td>–</td><td>3.3%</td><td>1.7%</td></tr><tr><td>official_org</td><td>63</td><td>0</td><td>–</td><td>–</td><td>–</td><td>–</td><td>0.0%</td><td>0.0%</td></tr><tr><td>otp_nolink</td><td>25</td><td>25</td><td>0.0%</td><td>96.0%</td><td>84.0%</td><td>84.0%</td><td>–</td><td>–</td></tr><tr><td>paraphrase</td><td>86</td><td>86</td><td>34.9%</td><td>82.6%</td><td>34.9%</td><td>67.4%</td><td>–</td><td>–</td></tr><tr><td>phishvn_url</td><td>327</td><td>327</td><td>30.0%</td><td>93.0%</td><td>40.4%</td><td>96.9%</td><td>–</td><td>–</td></tr></table></div>
+<p class="note"><b>Read this before quoting numbers.</b> "phishvn_url" and control records use message templates written by the team from
+public advisories, and the offline heuristic extractor was written by the same team — results there are optimistic.
+"paraphrase" uses third-party scam texts (PhishVN p3) with no organisation named: it is the honest generalisation check.</p>
+
+<h2>Sensitivity: if blocklists already knew some test domains</h2>
+<div class="wrap"><table><tr><th>Scenario</th><th>URL-only</th><th>URL + message</th><th>Cross-check</th></tr><tr><td>25% of scam domains already blocklisted</td><td>45.3%</td><td>57.9%</td><td>94.2%</td></tr><tr><td>50% of scam domains already blocklisted</td><td>63.4%</td><td>72.6%</td><td>96.6%</td></tr></table></div>
+<p class="note">The test split holds out registrable domains and the blocklist snapshot is built from the train split, so on the real test set no
+scam domain is blocklisted (the "brand-new domain" case). This table simulates partial blocklist coverage (TPR @ 5% FPR).</p>
+
+<h2>Raw report</h2><details><summary>report.json</summary><pre style="white-space:pre-wrap;font-size:11px">{
+ &quot;n&quot;: 883,
+ &quot;n_scam&quot;: 503,
+ &quot;n_legit&quot;: 380,
+ &quot;arms&quot;: {
+  &quot;url_only&quot;: {
+   &quot;default&quot;: {
+    &quot;tpr&quot;: 0.3061630218687873,
+    &quot;fpr&quot;: 0.021052631578947368,
+    &quot;precision&quot;: 0.9506172839506173,
+    &quot;f1&quot;: 0.4631578947368422,
+    &quot;tp&quot;: 154,
+    &quot;fp&quot;: 8
+   },
+   &quot;danger_only&quot;: {
+    &quot;tpr&quot;: 0.003976143141153081,
+    &quot;fpr&quot;: 0.0,
+    &quot;precision&quot;: 1.0,
+    &quot;f1&quot;: 0.00792079207920792,
+    &quot;tp&quot;: 2,
+    &quot;fp&quot;: 0
+   },
+   &quot;tpr_at_fpr_1&quot;: {
+    &quot;tpr&quot;: 0.005964214711729622,
+    &quot;fpr&quot;: 0.0,
+    &quot;threshold&quot;: 0.5
+   },
+   &quot;tpr_at_fpr_5&quot;: {
+    &quot;tpr&quot;: 0.3061630218687873,
+    &quot;fpr&quot;: 0.021052631578947368,
+    &quot;threshold&quot;: 0.4
+   },
+   &quot;auc&quot;: 0.6426179763524118
+  },
+  &quot;message_only&quot;: {
+   &quot;default&quot;: {
+    &quot;tpr&quot;: 0.9184890656063618,
+    &quot;fpr&quot;: 0.55,
+    &quot;precision&quot;: 0.6885245901639344,
+    &quot;f1&quot;: 0.7870528109028961,
+    &quot;tp&quot;: 462,
+    &quot;fp&quot;: 209
+   },
+   &quot;danger_only&quot;: {
+    &quot;tpr&quot;: 0.9184890656063618,
+    &quot;fpr&quot;: 0.3684210526315789,
+    &quot;precision&quot;: 0.7674418604651163,
+    &quot;f1&quot;: 0.8361990950226244,
+    &quot;tp&quot;: 462,
+    &quot;fp&quot;: 140
+   },
+   &quot;tpr_at_fpr_1&quot;: {
+    &quot;tpr&quot;: 0.04572564612326044,
+    &quot;fpr&quot;: 0.0,
+    &quot;threshold&quot;: 0.98
+   },
+   &quot;tpr_at_fpr_5&quot;: {
+    &quot;tpr&quot;: 0.11332007952286283,
+    &quot;fpr&quot;: 0.013157894736842105,
+    &quot;threshold&quot;: 0.97
+   },
+   &quot;auc&quot;: 0.8658391754734749
+  },
+  &quot;union_no_cross&quot;: {
+   &quot;default&quot;: {
+    &quot;tpr&quot;: 0.44930417495029823,
+    &quot;fpr&quot;: 0.031578947368421054,
+    &quot;precision&quot;: 0.9495798319327731,
+    &quot;f1&quot;: 0.6099865047233468,
+    &quot;tp&quot;: 226,
+    &quot;fp&quot;: 12
+   },
+   &quot;danger_only&quot;: {
+    &quot;tpr&quot;: 0.16302186878727634,
+    &quot;fpr&quot;: 0.0,
+    &quot;precision&quot;: 1.0,
+    &quot;f1&quot;: 0.28034188034188035,
+    &quot;tp&quot;: 82,
+    &quot;fp&quot;: 0
+   },
+   &quot;tpr_at_fpr_1&quot;: {
+    &quot;tpr&quot;: 0.3797216699801193,
+    &quot;fpr&quot;: 0.007894736842105263,
+    &quot;threshold&quot;: 0.55
+   },
+   &quot;tpr_at_fpr_5&quot;: {
+    &quot;tpr&quot;: 0.44930417495029823,
+    &quot;fpr&quot;: 0.031578947368421054,
+    &quot;threshold&quot;: 0.4
+   },
+   &quot;auc&quot;: 0.9164852987339123
+  },
+  &quot;crosscheck&quot;: {
+   &quot;default&quot;: {
+    &quot;tpr&quot;: 0.8946322067594433,
+    &quot;fpr&quot;: 0.02631578947368421,
+    &quot;precision&quot;: 0.9782608695652174,
+    &quot;f1&quot;: 0.9345794392523364,
+    &quot;tp&quot;: 450,
+    &quot;fp&quot;: 10
+   },
+   &quot;danger_only&quot;: {
+    &quot;tpr&quot;: 0.7952286282306164,
+    &quot;fpr&quot;: 0.007894736842105263,
+    &quot;precision&quot;: 0.9925558312655087,
+    &quot;f1&quot;: 0.8830022075055188,
+    &quot;tp&quot;: 400,
+    &quot;fp&quot;: 3
+   },
+   &quot;tpr_at_fpr_1&quot;: {
+    &quot;tpr&quot;: 0.8011928429423459,
+    &quot;fpr&quot;: 0.007894736842105263,
+    &quot;threshold&quot;: 0.65
+   },
+   &quot;tpr_at_fpr_5&quot;: {
+    &quot;tpr&quot;: 0.9145129224652088,
+    &quot;fpr&quot;: 0.039473684210526314,
+    &quot;threshold&quot;: 0.2
+   },
+   &quot;auc&quot;: 0.9564795437898922
+  }
+ },
+ &quot;crosscheck_vs_url_only_tpr@5%fpr&quot;: {
+  &quot;mean&quot;: 0.6047686407616972,
+  &quot;ci95&quot;: [
+   0.5536062378167641,
+   0.652
+  ]
+ },
+ &quot;crosscheck_vs_union_tpr@5%fpr&quot;: {
+  &quot;mean&quot;: 0.4381074631847279,
+  &quot;ci95&quot;: [
+   0.2775590551181103,
+   0.5141129032258065
+  ]
+ },
+ &quot;by_scenario&quot;: {
+  &quot;bank&quot;: {
+   &quot;n&quot;: 161,
+   &quot;n_scam&quot;: 124,
+   &quot;url_only&quot;: {
+    &quot;tpr&quot;: 0.33064516129032256,
+    &quot;fpr&quot;: 0.0
+   },
+   &quot;message_only&quot;: {
+    &quot;tpr&quot;: 0.9354838709677419,
+    &quot;fpr&quot;: 0.5945945945945946
+   },
+   &quot;union_no_cross&quot;: {
+    &quot;tpr&quot;: 0.5161290322580645,
+    &quot;fpr&quot;: 0.10810810810810811
+   },
+   &quot;crosscheck&quot;: {
+    &quot;tpr&quot;: 0.8951612903225806,
+    &quot;fpr&quot;: 0.10810810810810811
+   }
+  },
+  &quot;e-commerce&quot;: {
+   &quot;n&quot;: 130,
+   &quot;n_scam&quot;: 97,
+   &quot;url_only&quot;: {
+    &quot;tpr&quot;: 0.25773195876288657,
+    &quot;fpr&quot;: 0.0
+   },
+   &quot;message_only&quot;: {
+    &quot;tpr&quot;: 0.9381443298969072,
+    &quot;fpr&quot;: 0.45454545454545453
+   },
+   &quot;union_no_cross&quot;: {
+    &quot;tpr&quot;: 0.5567010309278351,
+    &quot;fpr&quot;: 0.06060606060606061
+   },
+   &quot;crosscheck&quot;: {
+    &quot;tpr&quot;: 0.9278350515463918,
+    &quot;fpr&quot;: 0.06060606060606061
+   }
+  },
+  &quot;neutral&quot;: {
+   &quot;n&quot;: 242,
+   &quot;n_scam&quot;: 0,
+   &quot;url_only&quot;: {
+    &quot;tpr&quot;: 0.0,
+    &quot;fpr&quot;: 0.03305785123966942
+   },
+   &quot;message_only&quot;: {
+    &quot;tpr&quot;: 0.0,
+    &quot;fpr&quot;: 0.5743801652892562
+   },
+   &quot;union_no_cross&quot;: {
+    &quot;tpr&quot;: 0.0,
+    &quot;fpr&quot;: 0.0
+   },
+   &quot;crosscheck&quot;: {
+    &quot;tpr&quot;: 0.0,
+    &quot;fpr&quot;: 0.01652892561983471
+   }
+  },
+  &quot;reward&quot;: {
+   &quot;n&quot;: 211,
+   &quot;n_scam&quot;: 193,
+   &quot;url_only&quot;: {
+    &quot;tpr&quot;: 0.2849740932642487,
+    &quot;fpr&quot;: 0.0
+   },
+   &quot;message_only&quot;: {
+    &quot;tpr&quot;: 0.9222797927461139,
+    &quot;fpr&quot;: 0.3333333333333333
+   },
+   &quot;union_no_cross&quot;: {
+    &quot;tpr&quot;: 0.35751295336787564,
+    &quot;fpr&quot;: 0.2222222222222222
+   },
+   &quot;crosscheck&quot;: {
+    &quot;tpr&quot;: 0.9585492227979274,
+    &quot;fpr&quot;: 0.0
+   }
+  },
+  &quot;shipper&quot;: {
+   &quot;n&quot;: 40,
+   &quot;n_scam&quot;: 31,
+   &quot;url_only&quot;: {
+    &quot;tpr&quot;: 0.3225806451612903,
+    &quot;fpr&quot;: 0.0
+   },
+   &quot;message_only&quot;: {
+    &quot;tpr&quot;: 0.9032258064516129,
+    &quot;fpr&quot;: 0.2222222222222222
+   },
+   &quot;union_no_cross&quot;: {
+    &quot;tpr&quot;: 0.3870967741935484,
+    &quot;fpr&quot;: 0.0
+   },
+   &quot;crosscheck&quot;: {
+    &quot;tpr&quot;: 0.6129032258064516,
+    &quot;fpr&quot;: 0.0
+   }
+  },
+  &quot;social&quot;: {
+   &quot;n&quot;: 22,
+   &quot;n_scam&quot;: 15,
+   &quot;url_only&quot;: {
+    &quot;tpr&quot;: 0.4666666666666667,
+    &quot;fpr&quot;: 0.0
+   },
+   &quot;message_only&quot;: {
+    &quot;tpr&quot;: 0.8666666666666667,
+    &quot;fpr&quot;: 0.7142857142857143
+   },
+   &quot;union_no_cross&quot;: {
+    &quot;tpr&quot;: 0.4666666666666667,
+    &quot;fpr&quot;: 0.0
+   },
+   &quot;crosscheck&quot;: {
+    &quot;tpr&quot;: 0.7333333333333333,
+    &quot;fpr&quot;: 0.0
+   }
+  },
+  &quot;tax/gov&quot;: {
+   &quot;n&quot;: 53,
+   &quot;n_scam&quot;: 31,
+   &quot;url_only&quot;: {
+    &quot;tpr&quot;: 0.3870967741935484,
+    &quot;fpr&quot;: 0.0
+   },
+   &quot;message_only&quot;: {
+    &quot;tpr&quot;: 0.8064516129032258,
+    &quot;fpr&quot;: 0.5909090909090909
+   },
+   &quot;union_no_cross&quot;: {
+    &quot;tpr&quot;: 0.41935483870967744,
+    &quot;fpr&quot;: 0.0
+   },
+   &quot;crosscheck&quot;: {
+    &quot;tpr&quot;: 0.7741935483870968,
+    &quot;fpr&quot;: 0.0
+   }
+  },
+  &quot;telecom&quot;: {
+   &quot;n&quot;: 24,
+   &quot;n_scam&quot;: 12,
+   &quot;url_only&quot;: {
+    &quot;tpr&quot;: 0.3333333333333333,
+    &quot;fpr&quot;: 0.0
+   },
+   &quot;message_only&quot;: {
+    &quot;tpr&quot;: 0.9166666666666666,
+    &quot;fpr&quot;: 0.5833333333333334
+   },
+   &quot;union_no_cross&quot;: {
+    &quot;tpr&quot;: 0.5833333333333334,
+    &quot;fpr&quot;: 0.16666666666666666
+   },
+   &quot;crosscheck&quot;: {
+    &quot;tpr&quot;: 0.8333333333333334,
+    &quot;fpr&quot;: 0.0
+   }
+  }
+ },
+ &quot;by_kind&quot;: {
+  &quot;control_otp&quot;: {
+   &quot;n&quot;: 40,
+   &quot;n_scam&quot;: 20,
+   &quot;url_only&quot;: {
+    &quot;tpr&quot;: 0.0,
+    &quot;fpr&quot;: 0.0
+   },
+   &quot;message_only&quot;: {
+    &quot;tpr&quot;: 0.95,
+    &quot;fpr&quot;: 0.25
+   },
+   &quot;union_no_cross&quot;: {
+    &quot;tpr&quot;: 0.45,
+    &quot;fpr&quot;: 0.0
+   },
+   &quot;crosscheck&quot;: {
+    &quot;tpr&quot;: 0.45,
+    &quot;fpr&quot;: 0.05
+   }
+  },
+  &quot;control_swap&quot;: {
+   &quot;n&quot;: 90,
+   &quot;n_scam&quot;: 45,
+   &quot;url_only&quot;: {
+    &quot;tpr&quot;: 0.5777777777777777,
+    &quot;fpr&quot;: 0.0
+   },
+   &quot;message_only&quot;: {
+    &quot;tpr&quot;: 0.9777777777777777,
+    &quot;fpr&quot;: 0.9111111111111111
+   },
+   &quot;union_no_cross&quot;: {
+    &quot;tpr&quot;: 0.7555555555555555,
+    &quot;fpr&quot;: 0.26666666666666666
+   },
+   &quot;crosscheck&quot;: {
+    &quot;tpr&quot;: 1.0,
+    &quot;fpr&quot;: 0.1111111111111111
+   }
+  },
+  &quot;gov_org&quot;: {
+   &quot;n&quot;: 10,
+   &quot;n_scam&quot;: 0,
+   &quot;url_only&quot;: {
+    &quot;tpr&quot;: 0.0,
+    &quot;fpr&quot;: 0.0
+   },
+   &quot;message_only&quot;: {
+    &quot;tpr&quot;: 0.0,
+    &quot;fpr&quot;: 0.4
+   },
+   &quot;union_no_cross&quot;: {
+    &quot;tpr&quot;: 0.0,
+    &quot;fpr&quot;: 0.0
+   },
+   &quot;crosscheck&quot;: {
+    &quot;tpr&quot;: 0.0,
+    &quot;fpr&quot;: 0.0
+   }
+  },
+  &quot;neutral_share&quot;: {
+   &quot;n&quot;: 242,
+   &quot;n_scam&quot;: 0,
+   &quot;url_only&quot;: {
+    &quot;tpr&quot;: 0.0,
+    &quot;fpr&quot;: 0.03305785123966942
+   },
+   &quot;message_only&quot;: {
+    &quot;tpr&quot;: 0.0,
+    &quot;fpr&quot;: 0.5743801652892562
+   },
+   &quot;union_no_cross&quot;: {
+    &quot;tpr&quot;: 0.0,
+    &quot;fpr&quot;: 0.0
+   },
+   &quot;crosscheck&quot;: {
+    &quot;tpr&quot;: 0.0,
+    &quot;fpr&quot;: 0.01652892561983471
+   }
+  },
+  &quot;official_org&quot;: {
+   &quot;n&quot;: 63,
+   &quot;n_scam&quot;: 0,
+   &quot;url_only&quot;: {
+    &quot;tpr&quot;: 0.0,
+    &quot;fpr&quot;: 0.0
+   },
+   &quot;message_only&quot;: {
+    &quot;tpr&quot;: 0.0,
+    &quot;fpr&quot;: 0.31746031746031744
+   },
+   &quot;union_no_cross&quot;: {
+    &quot;tpr&quot;: 0.0,
+    &quot;fpr&quot;: 0.0
+   },
+   &quot;crosscheck&quot;: {
+    &quot;tpr&quot;: 0.0,
+    &quot;fpr&quot;: 0.0
+   }
+  },
+  &quot;otp_nolink&quot;: {
+   &quot;n&quot;: 25,
+   &quot;n_scam&quot;: 25,
+   &quot;url_only&quot;: {
+    &quot;tpr&quot;: 0.0,
+    &quot;fpr&quot;: 0.0
+   },
+   &quot;message_only&quot;: {
+    &quot;tpr&quot;: 0.96,
+    &quot;fpr&quot;: 0.0
+   },
+   &quot;union_no_cross&quot;: {
+    &quot;tpr&quot;: 0.84,
+    &quot;fpr&quot;: 0.0
+   },
+   &quot;crosscheck&quot;: {
+    &quot;tpr&quot;: 0.84,
+    &quot;fpr&quot;: 0.0
+   }
+  },
+  &quot;paraphrase&quot;: {
+   &quot;n&quot;: 86,
+   &quot;n_scam&quot;: 86,
+   &quot;url_only&quot;: {
+    &quot;tpr&quot;: 0.3488372093023256,
+    &quot;fpr&quot;: 0.0
+   },
+   &quot;message_only&quot;: {
+    &quot;tpr&quot;: 0.8255813953488372,
+    &quot;fpr&quot;: 0.0
+   },
+   &quot;union_no_cross&quot;: {
+    &quot;tpr&quot;: 0.3488372093023256,
+    &quot;fpr&quot;: 0.0
+   },
+   &quot;crosscheck&quot;: {
+    &quot;tpr&quot;: 0.6744186046511628,
+    &quot;fpr&quot;: 0.0
+   }
+  },
+  &quot;phishvn_url&quot;: {
+   &quot;n&quot;: 327,
+   &quot;n_scam&quot;: 327,
+   &quot;url_only&quot;: {
+    &quot;tpr&quot;: 0.2996941896024465,
+    &quot;fpr&quot;: 0.0
+   },
+   &quot;message_only&quot;: {
+    &quot;tpr&quot;: 0.9296636085626911,
+    &quot;fpr&quot;: 0.0
+   },
+   &quot;union_no_cross&quot;: {
+    &quot;tpr&quot;: 0.4036697247706422,
+    &quot;fpr&quot;: 0.0
+   },
+   &quot;crosscheck&quot;: {
+    &quot;tpr&quot;: 0.9694189602446484,
+    &quot;fpr&quot;: 0.0
+   }
+  }
+ },
+ &quot;controls&quot;: {
+  &quot;url_only&quot;: {
+   &quot;link_vs_qr_disagreement&quot;: 0.0,
+   &quot;link_vs_qr_pairs&quot;: 59,
+   &quot;swap_pair_accuracy&quot;: {
+    &quot;swap_synthetic_lookalike&quot;: 0.8333333333333334,
+    &quot;swap_nobrand_real_phish&quot;: 0.06666666666666667
+   },
+   &quot;otp_pair_accuracy&quot;: 0.0
+  },
+  &quot;message_only&quot;: {
+   &quot;link_vs_qr_disagreement&quot;: 0.3728813559322034,
+   &quot;link_vs_qr_pairs&quot;: 59,
+   &quot;swap_pair_accuracy&quot;: {
+    &quot;swap_synthetic_lookalike&quot;: 0.1,
+    &quot;swap_nobrand_real_phish&quot;: 0.06666666666666667
+   },
+   &quot;otp_pair_accuracy&quot;: 0.7
+  },
+  &quot;union_no_cross&quot;: {
+   &quot;link_vs_qr_disagreement&quot;: 0.0847457627118644,
+   &quot;link_vs_qr_pairs&quot;: 59,
+   &quot;swap_pair_accuracy&quot;: {
+    &quot;swap_synthetic_lookalike&quot;: 0.7333333333333333,
+    &quot;swap_nobrand_real_phish&quot;: 0.0
+   },
+   &quot;otp_pair_accuracy&quot;: 0.45
+  },
+  &quot;crosscheck&quot;: {
+   &quot;link_vs_qr_disagreement&quot;: 0.0847457627118644,
+   &quot;link_vs_qr_pairs&quot;: 59,
+   &quot;swap_pair_accuracy&quot;: {
+    &quot;swap_synthetic_lookalike&quot;: 0.9,
+    &quot;swap_nobrand_real_phish&quot;: 0.8666666666666667
+   },
+   &quot;otp_pair_accuracy&quot;: 0.4
+  }
+ },
+ &quot;ablation&quot;: {
+  &quot;base_tpr_at_fpr_5&quot;: 0.8906560636182903,
+  &quot;base_default&quot;: {
+   &quot;tpr&quot;: 0.882703777335984,
+   &quot;fpr&quot;: 0.02368421052631579,
+   &quot;precision&quot;: 0.9801324503311258,
+   &quot;f1&quot;: 0.9288702928870293,
+   &quot;tp&quot;: 444,
+   &quot;fp&quot;: 9
+  },
+  &quot;rules&quot;: {
+   &quot;BLOCKLISTED&quot;: {
+    &quot;fired&quot;: 0,
+    &quot;tpr_at_fpr_5&quot;: 0.8906560636182903,
+    &quot;delta_tpr_at_fpr_5&quot;: 0.0,
+    &quot;tpr&quot;: 0.882703777335984,
+    &quot;fpr&quot;: 0.02368421052631579,
+    &quot;delta_tpr&quot;: 0.0,
+    &quot;delta_fpr&quot;: 0.0
+   },
+   &quot;BRAND_IN_SUBDOMAIN&quot;: {
+    &quot;fired&quot;: 3,
+    &quot;tpr_at_fpr_5&quot;: 0.8906560636182903,
+    &quot;delta_tpr_at_fpr_5&quot;: 0.0,
+    &quot;tpr&quot;: 0.882703777335984,
+    &quot;fpr&quot;: 0.02368421052631579,
+    &quot;delta_tpr&quot;: 0.0,
+    &quot;delta_fpr&quot;: 0.0
+   },
+   &quot;BRAND_LOOKALIKE&quot;: {
+    &quot;fired&quot;: 77,
+    &quot;tpr_at_fpr_5&quot;: 0.9065606361829026,
+    &quot;delta_tpr_at_fpr_5&quot;: 0.015904572564612307,
+    &quot;tpr&quot;: 0.8747514910536779,
+    &quot;fpr&quot;: 0.013157894736842105,
+    &quot;delta_tpr&quot;: -0.007952286282306154,
+    &quot;delta_fpr&quot;: -0.010526315789473686
+   },
+   &quot;CREDENTIALS_ON_EXTERNAL&quot;: {
+    &quot;fired&quot;: 254,
+    &quot;tpr_at_fpr_5&quot;: 0.8429423459244533,
+    &quot;delta_tpr_at_fpr_5&quot;: -0.04771371769383703,
+    &quot;tpr&quot;: 0.8131212723658051,
+    &quot;fpr&quot;: 0.02368421052631579,
+    &quot;delta_tpr&quot;: -0.06958250497017893,
+    &quot;delta_fpr&quot;: 0.0
+   },
+   &quot;FEE_TO_RECEIVE&quot;: {
+    &quot;fired&quot;: 68,
+    &quot;tpr_at_fpr_5&quot;: 0.9145129224652088,
+    &quot;delta_tpr_at_fpr_5&quot;: 0.02385685884691846,
+    &quot;tpr&quot;: 0.7952286282306164,
+    &quot;fpr&quot;: 0.02368421052631579,
+    &quot;delta_tpr&quot;: -0.08747514910536769,
+    &quot;delta_fpr&quot;: 0.0
+   },
+   &quot;HOMOGLYPH_DOMAIN&quot;: {
+    &quot;fired&quot;: 0,
+    &quot;tpr_at_fpr_5&quot;: 0.8906560636182903,
+    &quot;delta_tpr_at_fpr_5&quot;: 0.0,
+    &quot;tpr&quot;: 0.882703777335984,
+    &quot;fpr&quot;: 0.02368421052631579,
+    &quot;delta_tpr&quot;: 0.0,
+    &quot;delta_fpr&quot;: 0.0
+   },
+   &quot;NEW_DOMAIN&quot;: {
+    &quot;fired&quot;: 0,
+    &quot;tpr_at_fpr_5&quot;: 0.8906560636182903,
+    &quot;delta_tpr_at_fpr_5&quot;: 0.0,
+    &quot;tpr&quot;: 0.882703777335984,
+    &quot;fpr&quot;: 0.02368421052631579,
+    &quot;delta_tpr&quot;: 0.0,
+    &quot;delta_fpr&quot;: 0.0
+   },
+   &quot;OFFICIAL_DOMAIN_MATCH&quot;: {
+    &quot;fired&quot;: 144,
+    &quot;tpr_at_fpr_5&quot;: 0.8210735586481114,
+    &quot;delta_tpr_at_fpr_5&quot;: -0.06958250497017893,
+    &quot;tpr&quot;: 0.8866799204771372,
+    &quot;fpr&quot;: 0.08157894736842106,
+    &quot;delta_tpr&quot;: 0.003976143141153132,
+    &quot;delta_fpr&quot;: 0.05789473684210526
+   },
+   &quot;ORG_DOMAIN_MISMATCH&quot;: {
+    &quot;fired&quot;: 193,
+    &quot;tpr_at_fpr_5&quot;: 0.856858846918489,
+    &quot;delta_tpr_at_fpr_5&quot;: -0.03379721669980129,
+    &quot;tpr&quot;: 0.8489065606361829,
+    &quot;fpr&quot;: 0.021052631578947368,
+    &quot;delta_tpr&quot;: -0.03379721669980118,
+    &quot;delta_fpr&quot;: -0.0026315789473684223
+   },
+   &quot;OTP_IN_CHAT&quot;: {
+    &quot;fired&quot;: 28,
+    &quot;tpr_at_fpr_5&quot;: 0.8369781312127237,
+    &quot;delta_tpr_at_fpr_5&quot;: -0.05367793240556662,
+    &quot;tpr&quot;: 0.8290258449304175,
+    &quot;fpr&quot;: 0.02368421052631579,
+    &quot;delta_tpr&quot;: -0.05367793240556651,
+    &quot;delta_fpr&quot;: 0.0
+   },
+   &quot;REWARD_LINK&quot;: {
+    &quot;fired&quot;: 142,
+    &quot;tpr_at_fpr_5&quot;: 0.8707753479125249,
+    &quot;delta_tpr_at_fpr_5&quot;: -0.01988071570576544,
+    &quot;tpr&quot;: 0.7932405566600398,
+    &quot;fpr&quot;: 0.018421052631578946,
+    &quot;delta_tpr&quot;: -0.08946322067594425,
+    &quot;delta_fpr&quot;: -0.005263157894736845
+   },
+   &quot;SENSITIVE_REQUEST&quot;: {
+    &quot;fired&quot;: 423,
+    &quot;tpr_at_fpr_5&quot;: 0.882703777335984,
+    &quot;delta_tpr_at_fpr_5&quot;: -0.007952286282306265,
+    &quot;tpr&quot;: 0.8349900596421471,
+    &quot;fpr&quot;: 0.018421052631578946,
+    &quot;delta_tpr&quot;: -0.04771371769383692,
+    &quot;delta_fpr&quot;: -0.005263157894736845
+   },
+   &quot;SUSPICIOUS_TLD&quot;: {
+    &quot;fired&quot;: 161,
+    &quot;tpr_at_fpr_5&quot;: 0.882703777335984,
+    &quot;delta_tpr_at_fpr_5&quot;: -0.007952286282306265,
+    &quot;tpr&quot;: 0.882703777335984,
+    &quot;fpr&quot;: 0.02368421052631579,
+    &quot;delta_tpr&quot;: 0.0,
+    &quot;delta_fpr&quot;: 0.0
+   },
+   &quot;URGENT_PRESSURE&quot;: {
+    &quot;fired&quot;: 153,
+    &quot;tpr_at_fpr_5&quot;: 0.8906560636182903,
+    &quot;delta_tpr_at_fpr_5&quot;: 0.0,
+    &quot;tpr&quot;: 0.882703777335984,
+    &quot;fpr&quot;: 0.018421052631578946,
+    &quot;delta_tpr&quot;: 0.0,
+    &quot;delta_fpr&quot;: -0.005263157894736845
+   },
+   &quot;URGENT_UNKNOWN_LINK&quot;: {
+    &quot;fired&quot;: 80,
+    &quot;tpr_at_fpr_5&quot;: 0.878727634194831,
+    &quot;delta_tpr_at_fpr_5&quot;: -0.011928429423459286,
+    &quot;tpr&quot;: 0.8707753479125249,
+    &quot;fpr&quot;: 0.02368421052631579,
+    &quot;delta_tpr&quot;: -0.011928429423459175,
+    &quot;delta_fpr&quot;: 0.0
+   }
+  }
+ },
+ &quot;blocklist_coverage_sensitivity_tpr@5%fpr&quot;: {
+  &quot;0.25&quot;: {
+   &quot;url_only&quot;: 0.4532803180914513,
+   &quot;union_no_cross&quot;: 0.5785288270377733,
+   &quot;crosscheck&quot;: 0.9423459244532804
+  },
+  &quot;0.5&quot;: {
+   &quot;url_only&quot;: 0.6341948310139165,
+   &quot;union_no_cross&quot;: 0.7256461232604374,
+   &quot;crosscheck&quot;: 0.9662027833001988
+  }
+ },
+ &quot;meta&quot;: {
+  &quot;split&quot;: &quot;dev&quot;,
+  &quot;llm&quot;: true,
+  &quot;message_llm&quot;: true,
+  &quot;live_lookups&quot;: false,
+  &quot;seconds&quot;: 210.2,
+  &quot;weights&quot;: {
+   &quot;BLOCKLISTED&quot;: 1.0,
+   &quot;ORG_DOMAIN_MISMATCH&quot;: 0.55,
+   &quot;CREDENTIALS_ON_EXTERNAL&quot;: 0.35,
+   &quot;OTP_IN_CHAT&quot;: 0.75,
+   &quot;FEE_TO_RECEIVE&quot;: 0.45,
+   &quot;NEW_DOMAIN&quot;: 0.3,
+   &quot;BRAND_IN_SUBDOMAIN&quot;: 0.5,
+   &quot;BRAND_LOOKALIKE&quot;: 0.45,
+   &quot;HOMOGLYPH_DOMAIN&quot;: 0.6,
+   &quot;SUSPICIOUS_TLD&quot;: 0.15,
+   &quot;SENSITIVE_REQUEST&quot;: 0.2,
+   &quot;URGENT_PRESSURE&quot;: 0.1,
+   &quot;REWARD_LINK&quot;: 0.4,
+   &quot;URGENT_UNKNOWN_LINK&quot;: 0.4,
+   &quot;OFFICIAL_DOMAIN_MATCH&quot;: -0.3
+  },
+  &quot;thresholds&quot;: {
+   &quot;danger&quot;: 0.7,
+   &quot;caution&quot;: 0.4,
+   &quot;judge_band&quot;: [
+    0.25,
+    0.75
+   ],
+   &quot;judge_max_delta&quot;: 0.15
+  }
+ }
+}</pre></details>
+<p class="note">Data: PhishVN v3.1.1 (Mendeley Data, DOI 10.17632/b97hxbxtpd, CC BY 4.0) — NCSC Tín Nhiệm Mạng, ChongLuaDao, Tranco. Demo project, not affiliated with MoMo.</p>
+</main></body></html>

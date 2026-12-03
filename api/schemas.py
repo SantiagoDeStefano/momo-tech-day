@@ -1,0 +1,102 @@
+"""Data contracts (SPEC §6)."""
+from __future__ import annotations
+
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+RiskLevel = Literal["danger", "caution", "likely_safe", "insufficient"]
+Action = Literal[
+    "transfer_money", "provide_otp", "provide_card", "login",
+    "install_app", "update_address", "pay_fee", "none",
+]
+Channel = Literal["external_url", "reply_in_chat", "phone_call", "none"]
+Urgency = Literal["low", "medium", "high"]
+BlocklistVerdict = Literal["phishing", "clean", "unknown"]
+
+
+class InputItem(BaseModel):
+    type: Literal["text", "url", "image"]
+    value: str = Field(max_length=8_000_000)  # base64 image cap ~6MB
+
+
+class CheckRequest(BaseModel):
+    session_id: str = "demo"
+    inputs: list[InputItem] = Field(min_length=1, max_length=6)
+    locale: str = "vi"
+
+
+class UrlFacts(BaseModel):
+    raw: str
+    normalized: str
+    host: str
+    registrable_domain: str
+    subdomain: str = ""
+    source: Literal["text", "url", "qr", "ocr"] = "text"
+    homoglyph: bool = False
+    blocklist_verdict: BlocklistVerdict = "unknown"
+    blocklist_sources: list[str] = []
+    reputation_checked: list[str] = []
+    official_match: bool | None = None       # vs claimed org
+    official_owner: str | None = None        # org id that owns this domain, if any
+    domain_age_days: int | None = None
+    has_login_form: bool | None = None
+    has_otp_field: bool | None = None
+    fetch_title: str | None = None
+
+
+class Claims(BaseModel):
+    claimed_org: str | None = None           # as written in the message
+    claimed_org_id: str | None = None        # registry id, if resolvable
+    requested_action: Action = "none"
+    requested_channel: Channel = "none"
+    urgency: Urgency = "low"
+    reward_language: bool = False
+    source: Literal["llm", "heuristic", "none"] = "none"
+
+
+class Finding(BaseModel):
+    rule: str
+    weight: float
+    detail_vi: str
+    evidence_type: Literal["blocklist", "domain_mismatch", "rule", "domain_age", "trust"] = "rule"
+    url: str | None = None
+
+
+class QrTransfer(BaseModel):
+    raw: str
+    bank_bin: str | None = None
+    account: str | None = None
+    amount: str | None = None
+    note: str | None = None
+
+
+class CheckContext(BaseModel):
+    message_text: str | None = None
+    qr_payloads: list[str] = []
+    qr_transfers: list[QrTransfer] = []
+    image_count: int = 0
+    urls: list[UrlFacts] = []
+    claims: Claims = Claims()
+    mismatch_findings: list[Finding] = []
+    unverified: list[str] = []
+    judge_text: str | None = None
+    message_only_score: float | None = None  # used by the message_only arm
+    trace: list[str] = []
+
+
+class EvidenceItem(BaseModel):
+    type: Literal["blocklist", "domain_mismatch", "rule", "domain_age", "trust", "summary"]
+    text_vi: str
+
+
+class Verdict(BaseModel):
+    risk_level: RiskLevel
+    score: float
+    evidence: list[EvidenceItem] = []
+    verification_step: str
+    unverified: list[str] = []
+    follow_up_question: str | None = None
+    defanged_urls: list[str] = []
+    claims: Claims | None = None
+    findings: list[Finding] = []
