@@ -4,6 +4,8 @@ import wordmark from "./assets/pay-crosscheck-wordmark.png";
 import mascot from "./assets/pay-crosscheck-mascot.png";
 
 const API_KEY = import.meta.env.VITE_API_KEY || "";
+const MAX_IMAGES = 3;
+const MAX_IMAGE_BYTES = 6 * 1024 * 1024;
 
 const LEVEL = {
   danger: { label: "Nguy hiểm", icon: "!" },
@@ -83,6 +85,16 @@ function AssistantAvatar({ intro = false }) {
   );
 }
 
+function AttachmentThumbnail({ file }) {
+  const imageRef = useRef(null);
+  useEffect(() => {
+    const url = URL.createObjectURL(file);
+    imageRef.current.src = url;
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+  return <img ref={imageRef} alt="" />;
+}
+
 function VerdictCard({ v }) {
   const lv = LEVEL[v.risk_level];
   return (
@@ -90,10 +102,28 @@ function VerdictCard({ v }) {
       <div className="verdict-banner">
         <span className="verdict-icon" aria-hidden="true">{lv.icon}</span>
         <strong>{lv.label}</strong>
-        <span className="verdict-score">Rủi ro {Math.round(v.score * 100)}/100</span>
+        {v.risk_level !== "insufficient" && (
+          <span className="verdict-score">Rủi ro {Math.round(v.score * 100)}/100</span>
+        )}
       </div>
       <div className="verdict-body">
         {v.follow_up_question && <p className="font-medium">{v.follow_up_question}</p>}
+        {v.conversation_evidence && (
+          <section className="conversation-evidence" aria-label="Bằng chứng từ cuộc trò chuyện">
+            <h2 className="card-label">Bằng chứng từ cuộc trò chuyện</h2>
+            <p>Người gửi hứa trả tiền hoặc trao thưởng, rồi yêu cầu bạn trả tiền trước.</p>
+            <ol>
+              <li>
+                <h3>Ảnh {v.conversation_evidence.promise.image_index} · Lời hứa</h3>
+                <blockquote>{v.conversation_evidence.promise.quote}</blockquote>
+              </li>
+              <li>
+                <h3>Ảnh {v.conversation_evidence.payment.image_index} · Yêu cầu trả tiền</h3>
+                <blockquote>{v.conversation_evidence.payment.quote}</blockquote>
+              </li>
+            </ol>
+          </section>
+        )}
         {v.evidence.length > 0 && (
           <div>
             <h2 className="card-label">Bằng chứng</h2>
@@ -118,8 +148,15 @@ function VerdictCard({ v }) {
             {v.campaign_matches?.length > 0 ? (
               <>
                 {v.campaign_matches.map((match) => (
-                  <div key={match.checked_domain} className="campaign-match">
-                    <p><code>{match.checked_domain}</code> có mẫu tên giống {match.related_count} tên miền đã được báo cáo.</p>
+                  <div key={`${match.basis}-${match.checked_domain}`} className="campaign-match">
+                    <p><code>{match.checked_domain}</code>{match.basis === "shared_landing"
+                      ? <> là trang đích chung của các link đã xác minh trên {match.related_count} tên miền.</>
+                      : match.basis === "page_content"
+                        ? <> có cùng mẫu nội dung với trang trên {match.related_count} tên miền đã xác minh.</>
+                        : <> có mẫu tên giống {match.related_count} tên miền đã được báo cáo.</>}
+                    </p>
+                    {match.basis === "page_content" && <p>Trùng tiêu đề, lời dụ và yêu cầu nhập dữ liệu nhạy cảm hoặc cài APK.</p>}
+                    {match.basis === "shared_landing" && <p>Trùng địa chỉ trang đích và nội dung hiển thị sau khi chạy JavaScript.</p>}
                     <ul>
                       {match.related_domains.map((domain) => <li key={domain}><code>{domain}</code></li>)}
                     </ul>
@@ -128,7 +165,7 @@ function VerdictCard({ v }) {
                 <p className="campaign-note">Mối liên hệ giữa các tên miền vẫn cần xác minh.</p>
               </>
             ) : (
-              <p className="campaign-match">Chưa tìm thấy cụm tên miền tương tự trong danh sách đã ghi nhận.</p>
+              <p className="campaign-match">Chưa tìm thấy cụm tương tự trong các nguồn đã tra.</p>
             )}
             {v.campaign_sources?.length > 0 && (
               <p className="campaign-note">Đã tra {v.campaign_sources.join(" và ")}.</p>
@@ -159,26 +196,38 @@ function VerdictCard({ v }) {
 export default function App() {
   const [msgs, setMsgs] = useState([]);
   const [text, setText] = useState("");
-  const [img, setImg] = useState(null);
+  const [images, setImages] = useState([]);
+  const [attachmentError, setAttachmentError] = useState("");
   const [busy, setBusy] = useState(false);
   const [stage, setStage] = useState("");
   const endRef = useRef(null);
   const fileRef = useRef(null);
+  const nextAttachmentId = useRef(0);
 
   useEffect(() => {
     if (msgs.length) endRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [msgs, stage]);
 
-  async function send(t = text, image = img) {
-    if (busy || (!t.trim() && !image)) return;
-    const inputs = [];
-    if (t.trim()) inputs.push({ type: "text", value: t.trim() });
-    if (image) inputs.push({ type: "image", value: image.data });
-    setMsgs((m) => [...m, { who: "me", text: t.trim(), image: image?.data }]);
-    setText("");
-    setImg(null);
+  async function send(t = text, attachments = images) {
+    if (busy || (!t.trim() && !attachments.length)) return;
+    setAttachmentError("");
     setBusy(true);
     setStage("ingest");
+    let imageData;
+    try {
+      imageData = await Promise.all(attachments.map(({ file }) => fileToDataUrl(file)));
+    } catch {
+      setAttachmentError("Có ảnh không mở được. Bạn thử đính kèm lại nhé.");
+      setBusy(false);
+      setStage("");
+      return;
+    }
+    const inputs = [];
+    if (t.trim()) inputs.push({ type: "text", value: t.trim() });
+    inputs.push(...imageData.map((value) => ({ type: "image", value })));
+    setMsgs((m) => [...m, { who: "me", text: t.trim(), images: imageData }]);
+    setText((draft) => draft === text ? "" : draft);
+    setImages([]);
     try {
       const v = await check(inputs, setStage);
       setMsgs((m) => [...m, { who: "bot", verdict: v }]);
@@ -190,23 +239,28 @@ export default function App() {
     }
   }
 
-  async function onFile(f) {
-    if (!f) return;
-    if (f.size > 6 * 1024 * 1024) return alert("Ảnh tối đa 6MB");
-    setImg({ name: f.name, data: await fileToDataUrl(f) });
+  function onFiles(files) {
+    if (busy || !files?.length) return;
+    const supported = Array.from(files).filter((file) => file.type.startsWith("image/") && file.size <= MAX_IMAGE_BYTES);
+    const slots = MAX_IMAGES - images.length;
+    const additions = supported.slice(0, slots).map((file) => ({ id: nextAttachmentId.current++, file }));
+    setImages((current) => [...current, ...additions].slice(0, MAX_IMAGES));
+    if (supported.length < files.length) setAttachmentError("Chỉ nhận file ảnh, tối đa 6MB mỗi ảnh.");
+    else if (supported.length > slots) setAttachmentError("Mỗi lượt nhận tối đa 3 ảnh.");
+    else setAttachmentError("");
   }
 
   function onPaste(e) {
-    const file = Array.from(e.clipboardData.files).find((item) => item.type.startsWith("image/"));
-    if (!file) return;
+    const files = Array.from(e.clipboardData.files).filter((item) => item.type.startsWith("image/"));
+    if (!files.length) return;
     e.preventDefault();
-    onFile(file);
+    onFiles(files);
   }
 
   return (
     <div className="chat-shell"
       onDragOver={(e) => e.preventDefault()}
-      onDrop={(e) => { e.preventDefault(); onFile(e.dataTransfer.files?.[0]); }}>
+      onDrop={(e) => { e.preventDefault(); onFiles(e.dataTransfer.files); }}>
       <header className="chat-header">
         <h1 className="brand-title">
           <span className="sr-only">Pay Crosscheck</span>
@@ -225,14 +279,14 @@ export default function App() {
           <div className="welcome">
             <div className="assistant-message welcome-message">
               <p><strong>Chào bạn!</strong></p>
-              <p>Bạn gửi tin nhắn, đường link hoặc ảnh chụp cần kiểm tra nhé.</p>
+              <p>Bạn gửi tin nhắn, đường link hoặc tối đa 3 ảnh của cùng một cuộc trò chuyện nhé.</p>
             </div>
-            {msgs.length === 0 && (
+            {msgs.length === 0 && images.length === 0 && (
               <section className="examples" aria-label="Tin nhắn mẫu">
                 <h2>Thử một tin nhắn mẫu</h2>
                 <div className="example-options">
                   {EXAMPLES.map((ex, i) => (
-                    <button key={ex} onClick={() => send(ex, null)} className="example-button">{EXAMPLE_LABELS[i]}</button>
+                    <button key={ex} onClick={() => send(ex, [])} className="example-button">{EXAMPLE_LABELS[i]}</button>
                   ))}
                 </div>
               </section>
@@ -243,7 +297,16 @@ export default function App() {
           m.who === "me" ? (
             <div key={i} className="message-row message-row-user">
               <div className="user-message">
-                {m.image && <img src={m.image} alt="ảnh đã gửi" />}
+                {m.images?.length > 0 && (
+                  <div className="sent-attachments" data-multiple={m.images.length > 1}>
+                    {m.images.map((image, index) => (
+                      <figure key={index}>
+                        <img src={image} alt={`Ảnh ${index + 1} đã gửi`} />
+                        {m.images.length > 1 && <figcaption>Ảnh {index + 1}</figcaption>}
+                      </figure>
+                    ))}
+                  </div>
+                )}
                 {m.text && defangText(m.text)}
               </div>
             </div>
@@ -267,21 +330,29 @@ export default function App() {
 
       <footer className="chat-footer">
         <div className="composer">
-          {img && (
-            <div className="attachment-preview">
-              <img src={img.data} alt="" className="h-10 w-10 object-cover rounded" />
-              <span className="truncate flex-1">{img.name}</span>
-              <button onClick={() => setImg(null)} aria-label="Bỏ ảnh đính kèm" className="attachment-remove">×</button>
-            </div>
+          {images.length > 0 && (
+            <ol className="attachment-previews" aria-label="Ảnh theo thứ tự gửi">
+              {images.map(({ id, file }, index) => (
+                <li key={id} className="attachment-preview">
+                  <AttachmentThumbnail file={file} />
+                  <span>Ảnh {index + 1}</span>
+                  <button onClick={() => { setImages((current) => current.filter((image) => image.id !== id)); setAttachmentError(""); }}
+                    disabled={busy} aria-label={`Bỏ ảnh ${index + 1}`} className="attachment-remove">×</button>
+                </li>
+              ))}
+            </ol>
           )}
+          {images.length > 1 && <p className="attachment-hint">Ảnh được đọc theo thứ tự đính kèm.</p>}
+          {attachmentError && <p className="attachment-error" role="alert">{attachmentError}</p>}
           <div className="composer-row">
             <button onClick={() => fileRef.current?.click()} title="Đính kèm ảnh chụp hoặc mã QR"
-              aria-label="Đính kèm ảnh chụp hoặc mã QR" className="attach-button">+</button>
-            <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
+              aria-label="Đính kèm ảnh chụp hoặc mã QR" disabled={busy} className="attach-button">+</button>
+            <input ref={fileRef} type="file" accept="image/*" multiple className="hidden"
+              onChange={(e) => { onFiles(e.target.files); e.target.value = ""; }} />
             <textarea value={text} onChange={(e) => setText(e.target.value)} onPaste={onPaste} rows={1}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
               aria-label="Tin nhắn cần kiểm tra" placeholder="Dán tin, link hoặc ảnh…" />
-            <button onClick={() => send()} disabled={busy || (!text.trim() && !img)}
+            <button onClick={() => send()} disabled={busy || (!text.trim() && images.length === 0)}
               className="send-button">Gửi</button>
           </div>
         </div>

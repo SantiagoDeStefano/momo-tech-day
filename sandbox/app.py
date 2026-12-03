@@ -19,6 +19,7 @@ Safety, in both modes:
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import logging
 import os
 import time
@@ -367,12 +368,15 @@ async def fetch(req: Req):
 
     s = summarise(fields=raw["fields"], text=raw["text"], form_actions=[_host(f) for f in raw["forms"]],
                   links=raw["links"], apk_requests=raw["apk_requests"])
+    words = fold(raw["text"]).split()
+    fingerprint = hashlib.sha256(" ".join(words[:600]).encode()).hexdigest() if len(words) >= 8 else None
     # Only derived signals leave the sandbox. raw["text"] and the HTML are dropped here.
     return {
         "mode": raw["mode"], "render_error": render_error, "elapsed_ms": int((time.monotonic() - t0) * 1000),
         "final_url": raw["final_url"], "status": raw["status"], "title": raw["title"],
         "redirect_hosts": list(dict.fromkeys(_host(h) for h in raw["hops"] + [raw["final_url"]] if _host(h))),
         "brand_text": raw["brand"][:600],
+        "content_fingerprint": fingerprint,
         **s,
         "js_signals": sorted(k for k, v in (raw["js"] or {}).items() if v),
         "dialogs": len(raw["dialogs"]),

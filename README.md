@@ -43,11 +43,10 @@ baseline. Report: [`eval/reports/test_llm/report.html`](eval/reports/test_llm/re
 | URL + message, no cross-check | 47.5% | 1.3% | 64.6% | — | 0.930 |
 | **Cross-check (full)** | 87.4% | **1.0%** | **91.2%** | **87.4%** | 0.953 |
 
-**The LLM alone is a good detector and an unusable product.** It catches almost every scam, but it also
-calls **43.6% of legitimate messages** scams (335 of 912) — more than half of real messages from banks,
-shippers and friends would get a red warning. Held to a 1% false-alarm rate it catches **9.3%**, against
-cross-check's **87.4%**. Ranking ability is close (AUC 0.946 vs 0.953); the difference is that the LLM's
-scores do not separate at a usable threshold, while the rule score does.
+The text-only LLM flags **871 of 873 scams (99.8%)** and **398 of 913 legitimate messages (43.6%)** on
+this test set. At the default caution threshold, cross-check flags **763 of 873 scams (87.4%)** and
+**9 of 913 legitimate messages (1.0%)**. At a 1% false-alarm rate, the text-only LLM catches **9.3%** of
+scams and cross-check catches **87.4%**.
 
 **Where the LLM is structurally blind.** On the 180 official↔lookalike swap pairs — same message text,
 only the domain differs — the LLM flags **100% of the scams and 98.9% of the legitimate twins**: it cannot
@@ -132,6 +131,14 @@ text / link / image ─▶ ingest (QR decode · local Vietnamese OCR or vision L
   unchanged to four decimals; the frozen test set was not re-run.
 - Weights, thresholds and verification steps live in `api/config/*.yaml`. `eval/tune.py` rewrites the weights from dev only.
 
+## Kiểm tra nhiều ảnh của một cuộc trò chuyện
+
+Dán hoặc đính kèm tối đa ba ảnh theo thứ tự cuộc trò chuyện rồi gửi trong cùng một lượt. Pay Crosscheck đọc chữ theo từng ảnh
+và phân tích chung. Khi ảnh sau yêu cầu trả tiền để nhận khoản hoàn hoặc phần thưởng được hứa ở ảnh trước, phần **Bằng chứng
+từ cuộc trò chuyện** trích đoạn liên quan và ghi rõ số thứ tự ảnh.
+
+Khi có Bedrock, model dùng ngữ cảnh chung để liên kết hai đoạn. Kết quả chỉ hiển thị trích dẫn có trong ảnh tương ứng.
+Khi tắt Bedrock, app vẫn có thể đối chiếu các lời hứa và điều kiện trả tiền có cách diễn đạt rõ.
 ## Page inspection
 
 *Vào xem nội dung trang đích.* The checker opens the link itself, the way a user would, and looks at what the page asks for.
@@ -206,6 +213,39 @@ Mục này dùng dữ liệu lưu sẵn và có thể chạy khi tắt Bedrock. 
 App đọc lại file khi file thay đổi, ghi rõ khi URL trùng báo cáo đã xác minh và dùng các hostname từ nguồn này để tìm cụm.
 URL người dùng nhập được đối chiếu tại chỗ. Khi triển khai tải định kỳ, dùng API key theo hướng dẫn của PhishTank.
 [PhishTank Developer Information](https://phishtank.org/developer_info.php)
+
+### Đối chiếu theo nội dung trang đích
+
+Khi sandbox mở được trang, Pay Crosscheck có thể tìm cụm ngay cả khi tên miền không giống các mẫu đã báo cáo.
+Tín hiệu này cần ít nhất hai tên miền tham chiếu khác nhau có cùng tiêu đề sau chuẩn hóa, cùng nhóm lời dụ và cùng yêu cầu
+nhập dữ liệu nhạy cảm hoặc cài APK. Tín hiệu đặt ngưỡng tối thiểu **Cần cẩn trọng**. Việc dùng chung nội dung là căn cứ
+để kiểm tra thêm quan hệ giữa các trang.
+
+Để bật đối chiếu nội dung, đặt `campaign-pages.json` trong `PC_DATA_DIR` hoặc trỏ `CAMPAIGN_PAGES_PATH` tới file JSON.
+File là một mảng các tín hiệu do đội vận hành xác minh trước. Mỗi bản ghi dùng các trường sau, với `final_url` chỉ giữ địa chỉ gốc của trang và bỏ thông tin cá nhân.
+
+```json
+[
+  {
+    "mode": "render",
+    "status": 200,
+    "final_url": "https://example.net/",
+    "title": "Xác thực tài khoản để mở lại dịch vụ",
+    "sensitive": ["otp"],
+    "text_lures": ["account_locked"],
+    "offers_apk": false
+  }
+]
+```
+
+Ví dụ minh họa cấu trúc file. Để có cụm thật, nhập tín hiệu từ ít nhất hai trang lừa đảo đã xác minh ở hai tên miền khác nhau.
+File PhishTank cung cấp URL và trạng thái báo cáo. Dữ liệu đó không chứa tín hiệu nội dung cần thiết cho phép đối chiếu này.
+
+App cũng nhận diện được **trang đích chung** khi ít nhất hai tên miền có URL đã được xác minh cùng dẫn đến chính xác
+một trang HTTPS, cùng tiêu đề và cùng dấu vân tay của nội dung hiển thị trong Chromium. Bản ghi dùng cho phép so này
+cần `reported_url` là URL trên báo cáo, `final_url` là địa chỉ thực tế sau chuyển hướng và `content_fingerprint`
+lấy từ sandbox. Chỉ giữ địa chỉ đã loại trừ thông tin cá nhân. Mỗi tên miền nguồn chỉ được tính một lần.
+Kết quả chỉ xác nhận các link dẫn về cùng trang đã quan sát.
 
 ## Run locally
 
