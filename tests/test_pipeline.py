@@ -329,3 +329,13 @@ def test_judge_summary_that_is_not_a_short_vietnamese_sentence_is_dropped(bad):
 def test_judge_summary_normal_sentence_is_kept():
     from api.modules.crosscheck.judge import _plain_summary
     assert _plain_summary("Tin nhắn tự xưng là MoMo nhưng đường link dẫn tới momo-hoantien[.]top, không phải momo.vn.")
+
+
+@pytest.mark.parametrize("text", [
+    "MoMo\n\nĐể giải ngân khoản hoàn 680.000đ, bạn\nvui lòng chuyển trước 49.000đ phí mở\nhồ sơ. Hệ thống chỉ giải ngân sau khi\nnhận phí.",
+    "Khoản vay 20 triệu đã được duyệt, vui lòng nộp phí bảo lãnh 500k để giải ngân.",
+])
+def test_fee_before_payout_is_caught_without_the_llm(text):
+    """Regression: OCR of the Slide 6 image scored 0 offline, so the verdict depended on the LLM run (20 vs 80)."""
+    v = run(text)
+    assert "FEE_TO_RECEIVE" in {f.rule for f in v.findings} and v.risk_level != "likely_safe"
